@@ -318,14 +318,13 @@ public class PaperService : MainService<Paper>, IPaperService
 
     public void Create(ReportModel reportModel, int setsToBeDrawn)
     {
-        var subjectService = Bootstrapper.Bootstrapper.Get<ISubjectService>();
-        var subject = subjectService.GetById(reportModel.Subject.Id);
-        var theoryCategories = new List<int> { 2, 48 };
-        foreach (var subjectCategoryDetail in subject.SubjectCategoryDetails.Where(d => theoryCategories.Contains(d.CategoryId)).Distinct())
+        var structures = _structureService.Get(p => p.SubjectId == reportModel.Subject.Id, 
+            p => new {p.Id, p.PaperCategoryId});
+        foreach (var structure in structures)
         {
             var existingPapers = Get(p => p.InstanceId == reportModel.Instance.Id &&
                                           p.SubjectId == reportModel.Subject.Id &&
-                    p.PaperCategoryId == subjectCategoryDetail.PaperCategoryId, p => new { p.SerialNo })
+                    p.PaperCategoryId == structure.PaperCategoryId, p => new { p.SerialNo })
                 .ToList();
 
             var serialNo = (existingPapers.Max(p => p.SerialNo) ?? 0) + 1;
@@ -333,7 +332,7 @@ public class PaperService : MainService<Paper>, IPaperService
 
             for (var index = 0; index < setsToBeDrawn; index++)
             {
-                var paper = CreatePaper(reportModel, subjectCategoryDetail.PaperCategoryId, serialNo);
+                var paper = CreatePaper(reportModel, structure.PaperCategoryId, serialNo);
 
                 Add(paper);
                 serialNo++;
@@ -360,12 +359,6 @@ public class PaperService : MainService<Paper>, IPaperService
 
         /*// Create word file
         var document = CreateWordFile(paper);*/
-
-        /*// Save the document
-            var filePath = @"E:\Home\Bharti Vidyapeeth\Online Exam\Development\Source\Presentation\Corno.OnlineExam\Content\UserFiles\Papers\YourDocument.docx";
-            using var stream = new FileStream(filePath, FileMode.Create);
-            var provider = new DocxFormatProvider();
-            provider.Export(document, stream);*/
 
         return document;
     }

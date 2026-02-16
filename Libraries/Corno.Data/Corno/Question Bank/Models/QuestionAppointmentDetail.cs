@@ -13,6 +13,7 @@ public class QuestionAppointmentDetail : BaseModel
     public int? StaffId { get; set; }
     public bool IsSetter { get; set; }
     public bool IsChecker { get; set; }
+    public bool IsModerator { get; set; }
     public int? EmailCount { get; set; } = 0;
     public int? SmsCount { get; set; } = 0;
 
@@ -32,6 +33,7 @@ public class QuestionAppointmentDetail : BaseModel
         StaffId = other.StaffId;
         IsChecker = other.IsChecker;
         IsSetter = other.IsSetter;
+        IsModerator = other.IsModerator;
         EmailCount = other.EmailCount;
         SmsCount = other.SmsCount;
 

@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNet.Identity;
+using Microsoft.AspNet.Identity;
 using Microsoft.AspNet.Identity.EntityFramework;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Corno.Data.Contexts;
 using Corno.Data.ViewModels;
 
 namespace Corno.Data.Admin;
@@ -192,7 +193,7 @@ public class SelectUserRolesViewModel
         FirstName = user.FirstName;
         LastName = user.LastName;
 
-        var db = new ApplicationDbContext();
+        var db = new CornoContext();
 
         // Add all available roles to the list of EditorViewModels:
         var allRoles = db.Roles;
@@ -206,7 +207,7 @@ public class SelectUserRolesViewModel
         // Set the Selected property to true for those roles for 
         // which the current user is a member:
         var roleManager = new RoleManager<IdentityRole>(
-            new RoleStore<IdentityRole>(new ApplicationDbContext()));
+            new RoleStore<IdentityRole>(new CornoContext()));
         foreach (var userRole in user.Roles)
         {
             var checkUserRole =

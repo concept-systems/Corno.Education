@@ -1,11 +1,11 @@
-﻿using Corno.Data.Admin;
 using Corno.Data.ViewModels.Admin;
 using Corno.Services.Corno.Interfaces;
+using Microsoft.AspNet.Identity.EntityFramework;
 
 namespace Corno.Services.Corno.Admin.Interfaces;
 
-public interface IRoleService : IMainService<AspNetRole>
+public interface IRoleService : IMainService<IdentityRole>
 {
-    AspNetRole Create(RoleViewModel viewModel);
-    AspNetRole Edit(RoleViewModel viewModel);
+    IdentityRole Create(RoleViewModel viewModel);
+    IdentityRole Edit(RoleViewModel viewModel);
 }

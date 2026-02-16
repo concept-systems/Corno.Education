@@ -1,5 +1,4 @@
-﻿using Corno.Data.Corno.Paper_Setting.Models;
-using Corno.Data.Corno.Question_Bank.Dtos;
+﻿using Corno.Data.Corno.Question_Bank.Dtos;
 using Corno.Data.Corno.Question_Bank.Models;
 using Corno.Data.Helpers;
 using Corno.Data.ViewModels;
@@ -18,7 +17,6 @@ using System.Configuration;
 using System.Data.Entity;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Web.Helpers;
 
 namespace Corno.Services.Corno.Question_Bank;
 
@@ -141,7 +139,7 @@ public class QuestionAppointmentService : MainService<QuestionAppointment>, IQue
         // Query appointments and join with staff, course, course part, and subject for details.
         var query = GetQuery().Where(appointmentPredicate).Include(nameof(QuestionAppointment.QuestionAppointmentDetails)) as IEnumerable<QuestionAppointment>;
         var records = from appointment in query
-                      from detail in appointment.QuestionAppointmentDetails.Where(d => d.IsSetter || d.IsChecker)
+                      from detail in appointment.QuestionAppointmentDetails.Where(d => d.IsSetter || d.IsChecker || d.IsModerator)
                       join staff in _staffService.GetQuery() on detail.StaffId equals staff.Id
                       join course in _courseService.GetQuery() on appointment.CourseId equals course.Id into courseJoin
                       from course in courseJoin.DefaultIfEmpty()
@@ -155,8 +153,10 @@ public class QuestionAppointmentService : MainService<QuestionAppointment>, IQue
                       {
                           InstanceName = instance.Name,
                           CourseName = course.Name,
+                          CoursePartCode = coursePart.Code,
                           CoursePartName = coursePart.Name,
                           SubjectId = appointment.SubjectId,
+                          SubjectCode = subject.Code,
                           SubjectName = subject.Name,
                           StaffId = detail.StaffId,
                           StaffName = staff.Name,
@@ -164,13 +164,14 @@ public class QuestionAppointmentService : MainService<QuestionAppointment>, IQue
                           EmailId = staff.Email,
                           IsSetter = detail.IsSetter,
                           IsChecker = detail.IsChecker,
+                          IsModerator = detail.IsModerator,
                           SetsToBeDrawn = appointment.SetsToBeDrawn
                       };
 
         return records.AsQueryable();
     }
 
-    // Sends email notifications to all staff involved in the appointment (setter/checker).
+    // Sends email notifications to all staff involved in the appointment (setter/checker/moderator).
     private void SendEmail(QuestionAppointmentDto dto)
     {
         // Get appointments for notification.
@@ -184,9 +185,14 @@ public class QuestionAppointmentService : MainService<QuestionAppointment>, IQue
         {
             LogHandler.LogInfo($"Appointment Info : {JsonConvert.SerializeObject(record)}");
             var emailBody = ConfigurationManager.AppSettings["QuestionEmailBody"];
+            if ((record.IsModerator ?? false))
+            {
+                emailSubject = ConfigurationManager.AppSettings["ModeratorEmailSubject"];
+                emailBody = ConfigurationManager.AppSettings["ModeratorEmailBody"];
+            }
 
-            // Skip if not setter or checker.
-            if (record.IsSetter == false && record.IsChecker == false)
+            // Skip if not setter, checker, or moderator.
+            if (record.IsSetter == false && record.IsChecker == false && record.IsModerator == false)
                 continue;
             if (record.SetsToBeDrawn.ToInt() <= 0)
                 throw new Exception($"Invalid sets to be drawn for subject : {record.SubjectId}");
@@ -194,25 +200,33 @@ public class QuestionAppointmentService : MainService<QuestionAppointment>, IQue
             // Replace placeholders in email body with actual values, placing IDs at the start.
             emailBody = emailBody.Replace("@instanceName", $"({dto.InstanceId.ToInt()}) {record.InstanceName}");
             emailBody = emailBody.Replace("@courseName", $"({dto.CourseId.ToInt()}) {record.CourseName}");
-            emailBody = emailBody.Replace("@coursePartName", $"({dto.CoursePartId.ToInt()}) {record.CoursePartName}");
-            emailBody = emailBody.Replace("@subjectName", $"({record.SubjectId.ToInt()}) {record.SubjectName}");
+            emailBody = emailBody.Replace("@coursePartName", $"({record.CoursePartCode}) {record.CoursePartName}");
+            emailBody = emailBody.Replace("@subjectName", $"({record.SubjectCode}) {record.SubjectName}");
             emailBody = emailBody.Replace("@meetingDate", meetingDate.ToString("dd/MM/yyyy"));
             emailBody = emailBody.Replace("@setsToBeDrawn", record.SetsToBeDrawn.ToString());
 
             // Add user details and staff type to email.
             var staffType = string.Empty;
             var roles = new List<string>();
-            if (record.IsSetter == true)
+            
+            switch (record.IsSetter, record.IsChecker, record.IsModerator)
             {
-                staffType = "Question Setter";
-                roles = [RoleConstants.QuestionSetter];
+                case (true, _, _):
+                    staffType = "Question Setter";
+                    roles = [RoleConstants.QuestionSetter];
+                    break;
+                case (_, true, _):
+                    staffType = "Question Checker";
+                    roles = [RoleConstants.QuestionChecker];
+                    emailBody = emailBody.Replace("It is requested to enter 5 questions for each unit and each question type.", "");
+                    break;
+                case (_, _, true):
+                    staffType = "Moderator";
+                    roles = [RoleConstants.QuestionModerator];
+                    emailBody = emailBody.Replace("It is requested to enter 5 questions for each unit and each question type.", "");
+                    break;
             }
-            else if (record.IsChecker == true)
-            {
-                staffType = "Question Checker";
-                roles = new List<string> { RoleConstants.QuestionChecker };
-                emailBody = emailBody.Replace("It is requested to enter 5 questions for each unit and each question type.", "");
-            }
+            
             emailBody = emailBody.Replace("@staffType", staffType);
             emailBody = AddUserDetail(emailBody, record.MobileNo, roles);
 

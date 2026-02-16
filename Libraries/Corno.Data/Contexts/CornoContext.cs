@@ -1,4 +1,5 @@
 using Corno.Data.Admin;
+using Microsoft.AspNet.Identity.EntityFramework;
 using System.Data.Entity;
 using Corno.Data.Common;
 using Corno.Data.Core;
@@ -8,31 +9,31 @@ using Corno.Data.Corno.Mapping;
 using Corno.Data.Corno.Masters;
 using Corno.Data.Corno.Online_Education;
 using Corno.Data.Corno.Paper_Setting.Models;
-using Corno.Data.Corno.Question_Bank;
 using Corno.Data.Corno.Question_Bank.Models;
 using Corno.Data.Payment;
 
 namespace Corno.Data.Contexts;
 
-public class CornoContext : DbContext
+/// <summary>
+/// Single DbContext for the app: domain data + Identity (AspNetUsers, AspNetRoles, etc.).
+/// Replaces the former ApplicationDbContext to avoid a second EF model on cold start.
+/// </summary>
+public class CornoContext : IdentityDbContext<ApplicationUser>
 {
     #region -- Constructors --
     public CornoContext(string connectionString)
-        : base(connectionString)
+        : base(connectionString, throwIfV1Schema: false)
     {
     }
 
     public CornoContext()
+        : base("DefaultConnection", throwIfV1Schema: false)
     {
     }
     #endregion
 
     #region -- Data Members --
 
-    /*public DbSet<AspNetRole> AspNetRoles { get; set; }
-    public DbSet<AspNetUserClaim> AspNetUserClaims { get; set; }
-    public DbSet<AspNetUserLogin> AspNetUserLogins { get; set; }*/
-    //public DbSet<AspNetUser> AspNetUsers { get; set; }
     public DbSet<EnvironmentStudy> EnvironmentStudies { get; set; }
 
     //public DbSet<Registration> Registrations { get; set; }
@@ -52,27 +53,8 @@ public class CornoContext : DbContext
     #region -- Mappings --
     protected override void OnModelCreating(DbModelBuilder modelBuilder)
     {
-        /*modelBuilder.Configurations.Add(new AspNetRoleMap());
-        modelBuilder.Configurations.Add(new AspNetUserClaimMap());
-        modelBuilder.Configurations.Add(new AspNetUserLoginMap());*/
-        //modelBuilder.Configurations.Add(new AspNetUserMap());
-
-        modelBuilder.Entity<AspNetUser>().ToTable("AspNetUsers");
-        modelBuilder.Entity<AspNetUserRole>().ToTable("AspNetUserRoles")
-            .HasKey(e => new { e.UserId, e.RoleId });
-        modelBuilder.Entity<AspNetUserRole>()
-            .HasRequired(ur => ur.User)
-            .WithMany(u => u.UserRoles)
-            .HasForeignKey(ur => ur.UserId)
-            .WillCascadeOnDelete(true);
-
-        modelBuilder.Entity<AspNetUserClaim>().ToTable("AspNetUserClaims")
-            .HasKey(t => t.Id);
-        modelBuilder.Entity<AspNetUserLogin>().ToTable("AspNetUserLogins")
-            .HasKey(t => new { t.LoginProvider, t.ProviderKey, t.UserId }); 
-        modelBuilder.Entity<AspNetRole>().ToTable("AspNetRoles")
-            .HasKey(t => t.Id);
-
+        // Must call base so Identity entities (ApplicationUser, IdentityRole, IdentityUserRole, IdentityUserLogin, IdentityUserClaim) get their keys and table mappings.
+        base.OnModelCreating(modelBuilder);
 
         // Masters
         modelBuilder.Entity<Instance>().ToTable(nameof(Instance));
@@ -155,6 +137,20 @@ public class CornoContext : DbContext
         // Online Education
         modelBuilder.Entity<OnlineStudent>().ToTable(nameof(OnlineStudent));
         modelBuilder.Entity<College45OptionalSubject>().ToTable(nameof(College45OptionalSubject));
+
+        /*// Question Bank V2
+        modelBuilder.Entity<QB_QuestionType>().ToTable("QB_QuestionType");
+        modelBuilder.Entity<QB_DifficultyLevel>().ToTable("QB_DifficultyLevel");
+        modelBuilder.Entity<QB_TaxonomyLevel>().ToTable("QB_TaxonomyLevel");
+        modelBuilder.Entity<QB_QuestionBank>().ToTable("QB_QuestionBank");
+        modelBuilder.Entity<QB_QuestionOptions>().ToTable("QB_QuestionOptions");
+        modelBuilder.Entity<QB_RoleAssignment>().ToTable("QB_RoleAssignment");
+        modelBuilder.Entity<QB_Appointment>().ToTable("QB_Appointment");
+        modelBuilder.Entity<QB_AppointmentDetail>().ToTable("QB_AppointmentDetail");
+        modelBuilder.Entity<QB_Paper>().ToTable("QB_Paper");
+        modelBuilder.Entity<QB_PaperDetail>().ToTable("QB_PaperDetail");
+        modelBuilder.Entity<QB_QuestionWorkflow>().ToTable("QB_QuestionWorkflow");
+        modelBuilder.Entity<QB_QuestionChangeLog>().ToTable("QB_QuestionChangeLog");*/
     }
     #endregion
 }

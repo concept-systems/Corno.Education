@@ -1,9 +1,10 @@
-﻿using Corno.Data.Admin;
+using Corno.Data.Admin;
 using Corno.Services.Corno.Interfaces;
+using Microsoft.AspNet.Identity.EntityFramework;
 
 namespace Corno.Services.Login.Interfaces;
 
 public interface IAspNetRoleService : IBaseService
 {
-    IGenericRepository<AspNetRole> AspNetRoleRepository { get; }
+    IGenericRepository<IdentityRole> AspNetRoleRepository { get; }
 }

@@ -39,7 +39,7 @@ public class BaseModel
 
     public SessionData GetSessionData()
     {
-        return HttpContext.Current.Session[HttpContext.Current.User.Identity.Name] as SessionData;
+        return HttpContext.Current?.Session[HttpContext.Current.User.Identity.Name] as SessionData;
     }
 
     public virtual void Reset()

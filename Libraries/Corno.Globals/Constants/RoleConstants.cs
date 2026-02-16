@@ -12,6 +12,7 @@ public static class RoleConstants
     public const string PaperSetter = "Paper Setter";
     public const string QuestionSetter = "Question Setter";
     public const string QuestionChecker = "Question Checker";
+    public const string QuestionModerator = "Question Moderator";
 
     public const string Student = "Student";
 }

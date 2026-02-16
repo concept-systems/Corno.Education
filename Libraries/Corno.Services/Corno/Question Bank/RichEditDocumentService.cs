@@ -1,20 +1,25 @@
 ﻿using Corno.Data.Corno.Question_Bank;
 using Corno.Data.Corno.Question_Bank.Models;
+using Corno.Globals.Constants;
 using Corno.Globals.Enums;
 using Corno.Logger;
 using Corno.Services.Corno.Masters.Interfaces;
 using Corno.Services.Corno.Question_Bank.Interfaces;
 using DevExpress.Drawing.Printing;
 using DevExpress.Office.Utils;
+using DevExpress.XtraPrinting.Native;
 using DevExpress.XtraRichEdit;
 using DevExpress.XtraRichEdit.API.Native;
 using EnumsNET;
 using Kendo.Mvc.Extensions;
+using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
-using Corno.Globals.Constants;
 using Document = DevExpress.XtraRichEdit.API.Native.Document;
 using ParagraphAlignment = DevExpress.XtraRichEdit.API.Native.ParagraphAlignment;
 using Table = DevExpress.XtraRichEdit.API.Native.Table;
@@ -78,8 +83,10 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         var maxMarks = subject.SubjectCategoryDetails
             .Where(d => _theoryCategories.Contains(d.CategoryId))
             .Sum(d => d.MaxMarks);
-        document.AppendText("Day: \t\t\t\t\t\t\t\t\t\t\t\t Time:\n");
-        document.AppendText($"Date: \t\t\t\t\t\t\t\t\t\t\t\t Max Marks: {maxMarks}");
+        var instanceService = Bootstrapper.Bootstrapper.Get<IInstanceService>();
+        var instance = instanceService.GetViewModel(paper.InstanceId ?? 0);
+        document.AppendText($"Session: {instance?.Name}\t\t\t\t\t\t\t\t\t Time:\n");
+        document.AppendText($"Day & Date: \t\t\t\t\t\t\t\t\t\t\t Max Marks: {maxMarks}");
         //document.AppendText($"Date: \t\t\t\t\t\t\t\t\t\t\t\t Max Marks:  {paper.MaxMarks}");
 
         // Add horizontal line
@@ -108,7 +115,7 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         var sectionNos = structure.StructureDetails.Select(d => d.SectionNo ?? 0)
             .Distinct()
             .ToList();
-        var miscMasterService = Bootstrapper.Bootstrapper.Get<IMiscMasterService>();
+        //var miscMasterService = Bootstrapper.Bootstrapper.Get<IMiscMasterService>();
         foreach (var sectionNo in sectionNos)
         {
             /*var sectionNo = sectionIndex + 1;
@@ -173,7 +180,7 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                                 //foreach (var htmlText in paperDetails.Select(paperDetail => ConvertByteArrayToHtml(paperDetail.DocumentContent)))
                                 foreach (var paperDetail in paperDetails)
                                 {
-                                    var htmlText = ConvertByteArrayToHtml(paperDetail.DocumentContent);
+                                    var htmlText = ConvertByteArrayToHtml(paperDetail);
                                     coNo = GetCoNoString(paperDetail?.CoNo ?? 0, paperDetail?.Taxonomy ?? 0); //$"CO{paperDetail.CoNo} BT{paperDetail.Taxonomy}";
                                     AddMcqRow(document, tableSections, paperDetail, htmlText, coNo);
                                 }
@@ -182,7 +189,7 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                                 for (var index = 0; index < paperDetails.Count; index++)
                                 {
                                     var paperDetail = paperDetails[index];
-                                    var htmlText = ConvertByteArrayToHtml(paperDetail.DocumentContent);
+                                    var htmlText = ConvertByteArrayToHtml(paperDetail);
                                     coNo = GetCoNoString(paperDetail?.CoNo ?? 0, paperDetail?.Taxonomy ?? 0); //$"CO{paperDetail?.CoNo} BT{paperDetail.Taxonomy}";
                                     AddQuestionRow(document, tableSections, structureDetail, htmlText, coNo);
                                     if (index < paperDetails.Count - 1)
@@ -219,7 +226,6 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                                 "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"
                             };
                             var attemptText = $"Attempt ANY {words[structureDetail.AttemptCount ?? 0]} of the following: ({questionType})";
-                            var firstOrDefault = paperDetails.FirstOrDefault();
                             AddQuestionRow(document, tableSections, structureDetail, attemptText, string.Empty, paperDetails.Count);
                             AddAttemptRow(document, tableSections, paperDetails);
                         }
@@ -557,12 +563,13 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
 
             if (!string.IsNullOrEmpty(detail.Description))
             {
-                var html = MergeFirstParagraphIntoHost(detail.Description);
+                var htmlContent = ConvertByteArrayToHtml(detail);
+                var html = MergeFirstParagraphIntoHost(htmlContent);
                 document.InsertHtmlText(attemptRow.Cells[1].Range.Start, html);
             }
             else
             {
-                var htmlContent = ConvertByteArrayToHtml(detail?.DocumentContent);
+                var htmlContent = ConvertByteArrayToHtml(detail);
                 document.InsertHtmlText(attemptRow.Cells[1].Range.Start, htmlContent);
             }
 
@@ -719,6 +726,150 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         return $"{coNoString} {taxonomyString}";
     }
 
+    /// <summary>
+    /// Replaces MathML &lt;math&gt;...&lt;/math&gt; blocks in the HTML with &lt;img&gt; tags
+    /// containing base64-encoded images. This allows DevExpress RichEdit to render
+    /// MathType equations which are stored as MathML in the Description field.
+    /// </summary>
+    /// <param name="html">HTML content that may contain MathML equations.</param>
+    /// <returns>HTML with MathML replaced by images where possible.</returns>
+    private string ReplaceMathMlWithImages(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+            return html;
+
+        // Match any <math ...>...</math> block, non-greedy, across lines
+        var mathRegex = new Regex(
+            @"<math\b[^>]*>.*?</math>",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+        return mathRegex.Replace(html, match =>
+        {
+            var mathMl = match.Value;
+
+            // Render the MathML to an image (PNG/SVG) using your preferred backend.
+            // NOTE: You must implement the actual rendering logic in RenderMathMlToPng.
+            var pngBytes = RenderMathMlToPng(mathMl);
+
+            if (pngBytes == null || pngBytes.Length == 0)
+            {
+                // If rendering fails or is not yet implemented, keep the original MathML
+                // so browser-based views (with MathJax, etc.) can still render it.
+                return mathMl;
+            }
+
+            var base64 = Convert.ToBase64String(pngBytes);
+            return $"<img src=\"data:image/png;base64,{base64}\" alt=\"equation\" />";
+        });
+    }
+
+    /// <summary>
+    /// Converts MathML markup to a PNG byte array.
+    /// This is a stub; plug in MathType SDK, MathJax-based web service, or any
+    /// other MathML renderer here.
+    /// </summary>
+    /// <param name="mathMl">MathML markup of the equation.</param>
+    /// <returns>PNG image bytes, or empty array/null if rendering is not available.</returns>
+    private byte[] RenderMathMlToPng(string mathMl)
+    {
+        if (string.IsNullOrWhiteSpace(mathMl))
+        {
+            LogHandler.LogInfo("RenderMathMlToPng: MathML input is null or empty.");
+            return Array.Empty<byte>();
+        }
+
+        try
+        {
+            // Get Wiris endpoint from configuration (allows switching between cloud and self-hosted)
+            var wirisEndpoint = ConfigurationManager.AppSettings["WirisMathTypeRenderUrl"];
+            //var wirisEndpoint = "https://www.wiris.net/demo/editor/render";
+            if (string.IsNullOrWhiteSpace(wirisEndpoint))
+            {
+                LogHandler.LogInfo("WirisMathTypeRenderUrl not configured in Web.config. MathML equations will not be converted to images.");
+                return Array.Empty<byte>();
+            }
+
+            LogHandler.LogInfo($"RenderMathMlToPng: Attempting to render MathML using endpoint: {wirisEndpoint}");
+            LogHandler.LogInfo($"RenderMathMlToPng: MathML length: {mathMl.Length} characters");
+
+            // Call Wiris API to render MathML to PNG
+            using (var client = new HttpClient())
+            {
+                client.Timeout = TimeSpan.FromSeconds(30); // 30 second timeout
+
+                // Try multiple API formats - Wiris API may accept different formats
+                // Format 1: Form-encoded with mml parameter
+                var formData = new Dictionary<string, string>
+                {
+                    { "mml", mathMl },
+                    { "format", "png" },
+                    { "fontFamily", "Times New Roman" },
+                    { "fontSize", "12pt" }
+                };
+
+                var content = new FormUrlEncodedContent(formData);
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+                LogHandler.LogInfo($"RenderMathMlToPng: Sending POST request to {wirisEndpoint}");
+
+                // Make synchronous call (since this method is synchronous)
+                var response = client.PostAsync(wirisEndpoint, content).Result;
+
+                LogHandler.LogInfo($"RenderMathMlToPng: Response status: {response.StatusCode}");
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorBody = response.Content.ReadAsStringAsync().Result;
+                    LogHandler.LogInfo($"Wiris MathType API returned error: {response.StatusCode}. Response: {errorBody?.Substring(0, Math.Min(500, errorBody?.Length ?? 0))}");
+                    LogHandler.LogInfo($"MathML that failed: {mathMl.Substring(0, Math.Min(200, mathMl.Length))}...");
+                    return Array.Empty<byte>();
+                }
+
+                var imageBytes = response.Content.ReadAsByteArrayAsync().Result;
+
+                if (imageBytes == null || imageBytes.Length == 0)
+                {
+                    LogHandler.LogInfo("Wiris MathType API returned empty image data.");
+                    return Array.Empty<byte>();
+                }
+
+                LogHandler.LogInfo($"RenderMathMlToPng: Successfully rendered MathML to PNG. Image size: {imageBytes.Length} bytes");
+                return imageBytes;
+            }
+        }
+        catch (System.Net.Http.HttpRequestException httpEx)
+        {
+            // Network/HTTP specific errors
+            LogHandler.LogError(httpEx);
+            return Array.Empty<byte>();
+        }
+        catch (System.AggregateException aggEx)
+        {
+            // Unwrap aggregate exceptions (common with .Result calls)
+            var innerEx = aggEx.InnerException ?? aggEx;
+            LogHandler.LogError(innerEx);
+            return Array.Empty<byte>();
+        }
+        catch (Exception ex)
+        {
+            // Log error but don't throw - return empty array so original MathML is preserved
+            LogHandler.LogError(ex);
+            return Array.Empty<byte>();
+        }
+
+        /*// Example shape if you have an HTTP-based MathML renderer:
+        //
+        // using var client = new HttpClient();
+        // var content = new StringContent(mathMl, Encoding.UTF8, "application/mathml+xml");
+        // var response = client.PostAsync("https://your-math-renderer/api/render", content).Result;
+        // if (!response.IsSuccessStatusCode) return Array.Empty<byte>();
+        // return response.Content.ReadAsByteArrayAsync().Result;
+        //
+        // For now, return empty so ReplaceMathMlWithImages keeps original MathML.
+
+        return Array.Empty<byte>();*/
+    }
+
     private void SetDefaultFont(RichEditDocumentServer richEditDocumentServer)
     {
         // Assuming you have an instance of RichEditDocumentServer named richEditDocumentServer
@@ -806,15 +957,26 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         return richEditDocumentServer;
     }
 
-    public string ConvertByteArrayToHtml(byte[] bytes)
+    public string ConvertByteArrayToHtml(PaperDetail paperDetail, bool bForeDocumentBytes = false)
     {
-        if (bytes == null) return default;
+        if (paperDetail == null) return null;
+        if (null == paperDetail.DocumentContent && string.IsNullOrEmpty(paperDetail.Description))
+            return null;
+
+        string html;
+
+        // If Description is already available, use it directly
+        if (!bForeDocumentBytes && !string.IsNullOrEmpty(paperDetail.Description))
+        {
+            html = paperDetail.Description;
+            return ReplaceMathMlWithImages(html);
+        }
 
         using var richEditDocumentServer = new RichEditDocumentServer();
-        using var stream = new MemoryStream(bytes);
+        using var stream = new MemoryStream(paperDetail.DocumentContent);
 
-        if (!richEditDocumentServer.LoadDocument(stream, DocumentFormat.Rtf))
-            return default;
+        if (!richEditDocumentServer.LoadDocument(stream, DevExpress.XtraRichEdit.DocumentFormat.Rtf))
+            return null;
 
         var document = richEditDocumentServer.Document;
         var range = document.Range;
@@ -825,27 +987,20 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         document.EndUpdateParagraphs(paragraphProperties);
         document.EndUpdate();
 
-        return richEditDocumentServer.HtmlText;
+        html = richEditDocumentServer.HtmlText;
 
+        // Post-process MathML so that DevExpress can render equations (as images)
+        html = ReplaceMathMlWithImages(html);
+
+        return html;
     }
-
-    /*public string ConvertByteArrayToHtml(byte[] bytes)
-    {
-        if (null == bytes) return default;
-
-        using var richEditDocumentServer = new RichEditDocumentServer();
-        // Load the RTF byte array into the server
-        using var stream = new MemoryStream(bytes);
-        return richEditDocumentServer.LoadDocument(stream, DocumentFormat.Rtf) ?
-            richEditDocumentServer.HtmlText : default;
-    }*/
 
     public byte[] ConvertHtmlToByteArray(string htmlContent)
     {
         var document = new RichEditDocumentServer();
         document.HtmlText = htmlContent;
         using var stream = new MemoryStream();
-        document.SaveDocument(stream, DocumentFormat.Html);
+        document.SaveDocument(stream, DevExpress.XtraRichEdit.DocumentFormat.Html);
         return stream.ToArray();
     }
 
@@ -854,9 +1009,8 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         if (null == bytes) return default;
 
         using var richEditDocumentServer = new RichEditDocumentServer();
-        // Load the RTF byte array into the server
         using var stream = new MemoryStream(bytes);
-        return richEditDocumentServer.LoadDocument(stream, DocumentFormat.Rtf) ?
+        return richEditDocumentServer.LoadDocument(stream, DevExpress.XtraRichEdit.DocumentFormat.Rtf) ?
             richEditDocumentServer.Text : default;
     }
     #endregion

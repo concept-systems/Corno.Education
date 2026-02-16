@@ -13,6 +13,8 @@ public class QuestionListDto : QuestionBankViewModel
     public string QuestionTypeName { get; set; }
     public string SubjectName { get; set; }
     public string ChapterName { get; set; }
+    public int? SubUnitId { get; set; }
+    public string SubUnitName { get; set; }
     public string DifficultyLevelName { get; set; }
     public string Description { get; set; }
     public string ModelAnswer { get; set; }

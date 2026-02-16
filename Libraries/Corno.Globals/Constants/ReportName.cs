@@ -1,4 +1,4 @@
-﻿namespace Corno.Globals.Constants;
+namespace Corno.Globals.Constants;
 
 public static class ReportName
 {
@@ -74,6 +74,7 @@ public static class ReportName
     public const string NeftForm = "NeftForm";
     public const string RemunerationPaid2 = "RemunerationPaid2";
     public const string RemunerationPaidFacultyWise = "RemunerationPaidFacultyWise";
+    public const string RemunerationPaidExaminerWise = "RemunerationPaidExaminerWise";
     public const string NonAttendanceLetter = "NonAttendanceLetter";
     public const string UnattendedExaminers = "UnattendedExaminers";
     public const string AppointmentEvaluation = "AppointmentEvaluation";
@@ -81,4 +82,8 @@ public static class ReportName
     public const string Schedule = "Schedule";
     public const string ScheduledExaminers = "ScheduledExaminers";
     public const string ScheduleForPaperSetting = "ScheduleForPaperSetting";
+
+    // Transactions
+    public const string AdditionalCreditsRpt = "AdditionalCreditsRpt";
+    public const string ValueAddedCourseRpt = "ValueAddedCourseRpt";
 }

@@ -4,8 +4,10 @@ public class EmailSmsDto
 {
     public string InstanceName { get; set; }
     public string CourseName { get; set; }
+    public string CoursePartCode { get; set; }
     public string CoursePartName { get; set; }
     public int? SubjectId { get; set; }
+    public string SubjectCode { get; set; }
     public string SubjectName { get; set; }
     public int? SetsToBeDrawn { get; set; }
     public int? StaffId { get; set; }
@@ -14,4 +16,5 @@ public class EmailSmsDto
     public string EmailId { get; set; }
     public bool? IsSetter { get; set; }
     public bool? IsChecker { get; set; }
+    public bool? IsModerator { get; set; }
 }

@@ -6,7 +6,7 @@ namespace Corno.Data.Core;
 public partial class Tbl_EXAM_SCHEDULE_MSTR
 {
     [Key]
-    public short Num_PK_Sr_NO { get; set; }
+    public int Num_PK_Sr_NO { get; set; }
     public short Num_FK_COPRT_NO { get; set; }
     public short Num_FK_COURSE_NO { get; set; }
     public short Num_FK_BR_NO { get; set; }

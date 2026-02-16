@@ -1,4 +1,4 @@
-﻿using Corno.Data.Core;
+using Corno.Data.Core;
 using Corno.Data.Payment;
 using Corno.Services.Core.Interfaces;
 
@@ -60,6 +60,7 @@ public class CoreService : BaseCoreService, ICoreService
     private IGenericRepositoryCore<Tbl_DEGREE_MSTR> _tblDegreeRepository;
 
     private IGenericRepositoryCore<Tbl_ADDITIONAL_CREDITS> _tblAdditionalCredits;
+    private IGenericRepositoryCore<Tbl_VALUE_ADDED_COURSE> _tblValueAddedCourse;
 
     // Payment Gateway
     private IGenericRepositoryCore<Payout> _payoutRepository;
@@ -193,6 +194,9 @@ public class CoreService : BaseCoreService, ICoreService
 
     public IGenericRepositoryCore<Tbl_ADDITIONAL_CREDITS> Tbl_Additional_Credits_Repository =>
         _tblAdditionalCredits ??= new GenericRepositoryCore<Tbl_ADDITIONAL_CREDITS>(UnitOfWorkCore);
+
+    public IGenericRepositoryCore<Tbl_VALUE_ADDED_COURSE> Tbl_VALUE_ADDED_COURSE_Repository =>
+        _tblValueAddedCourse ??= new GenericRepositoryCore<Tbl_VALUE_ADDED_COURSE>(UnitOfWorkCore);
 
 
     // Payment gateway

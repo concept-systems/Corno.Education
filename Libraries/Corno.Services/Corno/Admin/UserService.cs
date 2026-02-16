@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Corno.Data.Admin;
@@ -11,7 +11,7 @@ using PasswordGenerator;
 
 namespace Corno.Services.Corno.Admin;
 
-public class UserService : MainService<AspNetUser>, IUserService
+public class UserService : MainService<ApplicationUser>, IUserService
 {
     #region -- Constructors --
 
@@ -20,7 +20,7 @@ public class UserService : MainService<AspNetUser>, IUserService
         _roleService = roleService;
         _userRoleService = userRoleService;
 
-        SetIncludes($"{nameof(AspNetUser.UserRoles)}");
+        SetIncludes(nameof(ApplicationUser.Roles));
         /*SetIncludes($"{nameof(AspNetUser.AspNetUserRoles)},{nameof(AspNetUser.AspNetUserClaims)}," +
                     $"{nameof(AspNetUser.AspNetUserLogins)}");*/
     }
@@ -45,7 +45,7 @@ public class UserService : MainService<AspNetUser>, IUserService
 
         /*var userRoleIds = _userRoleService.Get(p => p.UserId == id, 
                 p => p.RoleId).ToList();*/
-        var roleIds = user.UserRoles.Select(p => p.RoleId).ToList();
+        var roleIds = user.Roles?.Select(p => p.RoleId).ToList() ?? new List<string>();
         var roles = _roleService.Get(null,
                 p => p).ToList();
 
@@ -61,7 +61,7 @@ public class UserService : MainService<AspNetUser>, IUserService
         return viewModel;
     }
 
-    public AspNetUser Create(UserCrudViewModel viewModel)
+    public ApplicationUser Create(UserCrudViewModel viewModel)
     {
         if (!viewModel.Password.Equals(viewModel.ConfirmPassword, StringComparison.InvariantCulture))
             throw new Exception("Password and confirm password doesn't match");
@@ -71,20 +71,20 @@ public class UserService : MainService<AspNetUser>, IUserService
         if (null != existing)
             throw new Exception($"User with user name {viewModel.UserName} already exists.");
 
-        var aspNetUser = new AspNetUser();
-        viewModel.Adapt(aspNetUser);
+        var appUser = new ApplicationUser();
+        viewModel.Adapt(appUser);
 
         var passwordHasher = new PasswordHasher();
-        aspNetUser.Id = Guid.NewGuid().ToString();
-        aspNetUser.SecurityStamp = Guid.NewGuid().ToString();
-        aspNetUser.PasswordHash = passwordHasher.HashPassword(viewModel.Password);
+        appUser.Id = Guid.NewGuid().ToString();
+        appUser.SecurityStamp = Guid.NewGuid().ToString();
+        appUser.PasswordHash = passwordHasher.HashPassword(viewModel.Password);
 
-        AddAndSave(aspNetUser);
+        AddAndSave(appUser);
 
-        return aspNetUser;
+        return appUser;
     }
 
-    public AspNetUser CreateUser(string mobileNo, List<string> roles)
+    public ApplicationUser CreateUser(string mobileNo, List<string> roles)
     {
         var user = FirstOrDefault(p => p.UserName == mobileNo,
             p => p);
@@ -109,28 +109,26 @@ public class UserService : MainService<AspNetUser>, IUserService
             return user;
         }
 
-        var aspNetUser = new AspNetUser();
+        var appUser = new ApplicationUser();
 
-
-        var standardPassword = password.Next();// "setter@123";
+        var standardPassword = password.Next();
 
         var passwordHasher = new PasswordHasher();
-        aspNetUser.Id = Guid.NewGuid().ToString();
-        aspNetUser.SecurityStamp = Guid.NewGuid().ToString();
-        aspNetUser.UserName = mobileNo;
-        aspNetUser.FirstName = mobileNo;
-        aspNetUser.LastName = mobileNo;
-        aspNetUser.EmailConfirmed = true;
-        aspNetUser.PhoneNumberConfirmed = true;
-        aspNetUser.PasswordHash = passwordHasher.HashPassword(standardPassword);
-        aspNetUser.Password = standardPassword;
+        appUser.Id = Guid.NewGuid().ToString();
+        appUser.SecurityStamp = Guid.NewGuid().ToString();
+        appUser.UserName = mobileNo;
+        appUser.FirstName = mobileNo;
+        appUser.LastName = mobileNo;
+        appUser.EmailConfirmed = true;
+        appUser.PhoneNumberConfirmed = true;
+        appUser.PasswordHash = passwordHasher.HashPassword(standardPassword);
+        appUser.Password = standardPassword;
 
-        AddAndSave(aspNetUser);
+        AddAndSave(appUser);
 
-        // Add Paper Setter Role
-        _userRoleService.AddRoles(aspNetUser.Id, roles);
+        _userRoleService.AddRoles(appUser.Id, roles);
 
-        return aspNetUser;
+        return appUser;
     }
 
     /*public AspNetUser CreatePaperSetter(string mobileNo)
@@ -181,11 +179,11 @@ public class UserService : MainService<AspNetUser>, IUserService
         // Add Paper Setter Role
         _userRoleService.AddRoles(aspNetUser.Id, new List<string> { RoleConstants.PaperSetter });
 
-        return aspNetUser;
+        return appUser;
     }*/
 
 
-    public AspNetUser Edit(UserCrudViewModel viewModel)
+    public ApplicationUser Edit(UserCrudViewModel viewModel)
     {
         var existing = FirstOrDefault(p =>
             p.Id.Equals(viewModel.Id, StringComparison.OrdinalIgnoreCase), p => p);
@@ -209,7 +207,7 @@ public class UserService : MainService<AspNetUser>, IUserService
         return existing;
     }
 
-    public AspNetUser ChangePassword(UserCrudViewModel viewModel)
+    public ApplicationUser ChangePassword(UserCrudViewModel viewModel)
     {
         if (!viewModel.Password.Equals(viewModel.ConfirmPassword, StringComparison.InvariantCulture))
             throw new Exception("Password and confirm password doesn't match");

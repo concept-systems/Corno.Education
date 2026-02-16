@@ -1,4 +1,4 @@
-﻿using Corno.Data.Core;
+using Corno.Data.Core;
 using Corno.Data.Payment;
 using Corno.Services.Corno.Interfaces;
 
@@ -53,6 +53,7 @@ public interface ICoreService : IBaseCoreService
     IGenericRepositoryCore<Tbl_MARKS_TMP> Tbl_MARKS_TMP_Repository { get; }
     IGenericRepositoryCore<Tbl_DEGREE_MSTR> Tbl_Degree_Repository { get; }
     IGenericRepositoryCore<Tbl_ADDITIONAL_CREDITS> Tbl_Additional_Credits_Repository { get; }
+    IGenericRepositoryCore<Tbl_VALUE_ADDED_COURSE> Tbl_VALUE_ADDED_COURSE_Repository { get; }
 
     // Payment Gateway
     IGenericRepositoryCore<Payout> PayoutRepository { get; }

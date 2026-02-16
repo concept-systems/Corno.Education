@@ -61,6 +61,8 @@ public class CoreContext : DbContext
     public DbSet<Tbl_SUBJECT_MSTR> Tbl_SUBJECT_MSTR { get; set; }
     public DbSet<Tbl_SYS_INST> Tbl_SYS_INST { get; set; }
     public DbSet<Tbl_MARKS_TMP> Tbl_MARKS_TMP { get; set; }
+
+    public DbSet<Tbl_VALUE_ADDED_COURSE> Tbl_VALUE_ADDED_COURSE { get; set; }
     #endregion
 
     #region -- Event Handlers --
@@ -153,7 +155,7 @@ public class CoreContext : DbContext
                 t.NUM_FK_PRN_NO,
             });
         modelBuilder.Entity<Tbl_ADDITIONAL_CREDITS>().ToTable(nameof(Tbl_ADDITIONAL_CREDITS));
-
+        modelBuilder.Entity<Tbl_VALUE_ADDED_COURSE>().ToTable("TBL_VALUE_ADDED_COURSE");
 
         // Convocation
         /*modelBuilder.Entity<Tbl_STUDENT_CONVO>().ToTable(nameof(Tbl_STUDENT_CONVO))

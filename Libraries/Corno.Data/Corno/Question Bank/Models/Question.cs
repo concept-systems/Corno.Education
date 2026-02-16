@@ -22,10 +22,15 @@ public class Question : QuestionBankModel
 
     public int? StaffId { get; set; }
 
+    public int? AttemptNo { get; set; }
+
+    public int? InstanceId { get; set; }
+
     //[Required(ErrorMessage = "Question Type is required")]
     public int? QuestionTypeId { get; set; }
     //[Required(ErrorMessage = "Chapter is required")]
     public int? ChapterId { get; set; }
+    public int? SubUnitId { get; set; }
     //[Required(ErrorMessage = "Difficulty Level is required")]
     public int? DifficultyLevel { get; set; }
     public int? LearningPriorityId { get; set; }
@@ -49,6 +54,7 @@ public class Question : QuestionBankModel
         BranchId = 0;
         Date = DateTime.Now;
         ChapterId = 0;
+        SubUnitId = 0;
         DifficultyLevel = -1;
         LearningPriorityId = -1;
         Description = string.Empty;

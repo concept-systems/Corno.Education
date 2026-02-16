@@ -1,0 +1,126 @@
+@using Corno.Globals.Constants
+@using Kendo.Mvc.UI
+@using Corno.Data.ViewModels.PaperGeneration
+@model PaperGenerationIndexViewModel
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <strong>Error!</strong> @Html.Raw(TempData["Error"])
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <strong>Success!</strong> @TempData["Success"]
+    </div>
+}
+
+<style>
+    .k-grid-header th {
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: ellipsis !important;
+    }
+    .k-grid-header th .k-link {
+        white-space: nowrap !important;
+    }
+</style>
+<div id="indexForm" class="form-horizontal box-content">
+    <div class="k-card k-card-vertical">
+        <div class="k-card-header k-card-tertiary">
+            <div class="row">
+                <div class="col-sm-10">
+                    <h3>Paper Generation</h3>
+                </div>
+            </div>
+        </div>
+        <div class="k-card-body">
+            <div class="form-group row">
+                <div class="col-md-12">
+                    <h4>Appointed Subjects</h4>
+                    @(Html.Kendo().Grid<AppointedSubjectViewModel>()
+                        .Name("gridAppointedSubjects")
+                        .HtmlAttributes(new { style = "width: 100%;" })
+                        .ToolBar(toolbar => toolbar.Search())
+                        .Pageable(pageable => pageable
+                            .ButtonCount(5)
+                            .PageSizes(new[] { 5, 10, 20, 50, 100 }))
+                        .Scrollable(scroll => scroll.Virtual(true))
+                        .Filterable(f => f.Mode(GridFilterMode.Row))
+                        .Resizable(resize => resize.Columns(true))
+                        .Height(300)
+                        .Columns(columns =>
+                        {
+                            columns.Bound(m => m.SubjectName).Title("Subject").Width(200);
+                            columns.Bound(m => m.FacultyName).Title("Faculty").Width(150);
+                            columns.Bound(m => m.CourseName).Title("Course").Width(150);
+                            columns.Bound(m => m.CoursePartName).Title("Course Part").Width(150);
+                            columns.Bound(m => m.BranchName).Title("Branch").Width(150);
+                            columns.Bound(m => m.SetsToBeDrawn).Title("Sets").Width(80).HtmlAttributes(new { @class = "k-text-center" });
+                        })
+                        .DataSource(dataSource => dataSource
+                            .Ajax()
+                            .PageSize(20)
+                            .Read(read => read.Action("ReadAppointedSubjects", "PaperGeneration", new { area = "Question Bank" }))
+                        ))
+                </div>
+            </div>
+            <div class="form-group row" style="margin-top: 20px;">
+                <div class="col-md-12">
+                    <h4>Generated Papers</h4>
+                    @(Html.Kendo().Grid<GeneratedPaperViewModel>()
+                        .Name("gridPapers")
+                        .HtmlAttributes(new { style = "width: 100%;" })
+                        .ToolBar(toolbar => toolbar.Search())
+                        .Pageable(pageable => pageable
+                            .ButtonCount(5)
+                            .PageSizes(new[] { 5, 10, 20, 50, 100 }))
+                        .Scrollable(scroll => scroll.Virtual(true))
+                        .Filterable(f => f.Mode(GridFilterMode.Row))
+                        .Resizable(resize => resize.Columns(true))
+                        .Height(400)
+                        .Columns(columns =>
+                        {
+                            /*columns.Bound(m => m.Id)
+                                .Width(80);*/
+                            columns.Bound(m => m.SerialNo)
+                                .Title(ModelConstants.SetNo).Width(80)
+                                .HtmlAttributes(new { @class = "k-text-center" });
+                            columns.Command(command =>
+                            {
+                                command.Custom(ModelConstants.Edit).Text(" ").IconClass("fa fa-edit").Click("onEditClick");
+                            }).Width(80).Title(ModelConstants.Action);
+                            columns.Bound(m => m.SubjectName).Title("Subject").Width(200);
+                            columns.Bound(m => m.FacultyName).Title("Faculty").Width(150);
+                            columns.Bound(m => m.CourseName).Title("Course").Width(150);
+                            columns.Bound(m => m.CoursePartName).Title("Course Part").Width(150);
+                            columns.Bound(m => m.BranchName).Title("Branch").Width(150);
+                            columns.Bound(m => m.PaperCategoryName).Title("Paper Category").Width(150);
+                            columns.Bound(m => m.Status).Title("Status").Width(100);
+                        })
+                        .DataSource(dataSource => dataSource
+                            .Ajax()
+                            .PageSize(20)
+                            .Read(read => read.Action("ReadPapers", "PaperGeneration", new { area = "Question Bank" }))
+                        ))
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function onEditClick(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        window.location.href = '@Url.Action("Edit", "PaperGeneration", new { area = "Question Bank" })' + '/' + dataItem.Id;
+    }
+</script>

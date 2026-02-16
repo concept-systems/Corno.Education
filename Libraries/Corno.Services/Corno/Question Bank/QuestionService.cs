@@ -35,10 +35,54 @@ public class QuestionService : MainService<Question>, IQuestionService
         if ((question.SubjectId ?? 0) <= 0)
             throw new Exception("Invalid Subject.");
     }
-    
+
     private Question GetExisting(Question question)
     {
         return GetById(question.Id);
+    }
+
+    private void ValidateSubUnitDiversity(Question question, int instanceId, bool isEdit)
+    {
+        var effectiveInstanceId = question.InstanceId ?? instanceId;
+        if (effectiveInstanceId <= 0)
+            return;
+
+        var appointment = _appointmentService.FirstOrDefault(p => p.InstanceId == effectiveInstanceId &&
+                                                                  p.SubjectId == question.SubjectId &&
+                                                                  p.QuestionAppointmentDetails.Any(d => d.StaffId == question.StaffId), p => p);
+        if (null == appointment)
+            throw new Exception("Appointment not found for the question.");
+
+        var appointmentTypeDetail = appointment.QuestionAppointmentTypeDetails.FirstOrDefault(d =>
+            d.QuestionTypeId == question.QuestionTypeId);
+        if (null == appointmentTypeDetail)
+            throw new Exception("Appointment type detail not found for the question.");
+
+        var questionCount = appointmentTypeDetail.QuestionCount ?? 0;
+        if (questionCount <= 1)
+            return;
+
+        var existingQuestions = Get(p => p.InstanceId == effectiveInstanceId &&
+                                         p.SubjectId == question.SubjectId &&
+                                         p.QuestionTypeId == question.QuestionTypeId &&
+                                         p.ChapterId == question.ChapterId &&
+                                         p.Status == StatusConstants.Active, p => p)
+            .ToList();
+        if (isEdit)
+            existingQuestions = existingQuestions.Where(q => q.Id != question.Id).ToList();
+
+        var totalCount = existingQuestions.Count() + 1;
+        if (totalCount < questionCount)
+            return;
+
+        var existingSubUnitIds = existingQuestions
+            .Select(q => q.SubUnitId)
+            .Where(id => id.HasValue)
+            .Distinct()
+            .ToList();
+
+        if (existingSubUnitIds.Count == 1 && existingSubUnitIds[0] == question.SubUnitId)
+            throw new Exception("Questions should not be from the same Sub Unit.");
     }
 
     private static string ToPlainText(string html)
@@ -64,7 +108,9 @@ public class QuestionService : MainService<Question>, IQuestionService
             throw new Exception("Model Answer cannot be empty.");
 
         if ((question.ChapterId ?? 0) <= 0)
-            throw new Exception("Invalid Chapter.");
+            throw new Exception("Invalid Unit.");
+        if ((question.SubUnitId ?? 0) <= 0)
+            throw new Exception("Invalid SubUnit.");
         if ((question.DifficultyLevel ?? 0) <= 0)
             throw new Exception("Invalid Difficulty level.");
         if ((question.QuestionTypeId ?? 0) <= 0)
@@ -83,6 +129,8 @@ public class QuestionService : MainService<Question>, IQuestionService
         // Assign staff
         question.StaffId = staffId;
 
+        question.InstanceId ??= instanceId;
+
         // Compute taxonomy
         var plainText = ToPlainText(question.Description);
         question.TaxonomySerialNo = _paperService.GetTaxonomy(plainText);
@@ -95,6 +143,9 @@ public class QuestionService : MainService<Question>, IQuestionService
         if (existingQuestions.Any(q => ToPlainText(q.Description)
             .Equals(plainText, StringComparison.OrdinalIgnoreCase)))
             throw new Exception("Similar question already exists.");
+
+        // Validate Sub unit diversity
+        ValidateSubUnitDiversity(question, instanceId, isEdit);
 
         // Update appointment completed count only for create
         if (!isEdit)

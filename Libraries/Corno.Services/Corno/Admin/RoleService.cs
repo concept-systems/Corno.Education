@@ -1,20 +1,20 @@
-﻿using Corno.Data.Admin;
 using Corno.Data.ViewModels.Admin;
 using Corno.Services.Corno.Admin.Interfaces;
+using Microsoft.AspNet.Identity.EntityFramework;
 using System;
 
 namespace Corno.Services.Corno.Admin;
 
-public class RoleService : MainService<AspNetRole>, IRoleService
+public class RoleService : MainService<IdentityRole>, IRoleService
 {
     #region -- Public Methods --
 
-    public AspNetRole Create(RoleViewModel viewModel)
+    public IdentityRole Create(RoleViewModel viewModel)
     {
         if (string.IsNullOrEmpty(viewModel.Name))
             throw new Exception($"Invalid role name {viewModel.Name}");
 
-        var role = new AspNetRole
+        var role = new IdentityRole
         {
             Id = Guid.NewGuid().ToString(),
             Name = viewModel.Name
@@ -25,7 +25,7 @@ public class RoleService : MainService<AspNetRole>, IRoleService
         return role;
     }
 
-    public AspNetRole Edit(RoleViewModel viewModel)
+    public IdentityRole Edit(RoleViewModel viewModel)
     {
         if (string.IsNullOrEmpty(viewModel.Name))
             throw new Exception($"Invalid role name {viewModel.Name}");
@@ -40,6 +40,6 @@ public class RoleService : MainService<AspNetRole>, IRoleService
 
         return existing;
     }
-    
+
     #endregion
 }

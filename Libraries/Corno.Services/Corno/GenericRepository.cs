@@ -79,15 +79,15 @@ public class GenericRepository<TEntity> : IGenericRepository<TEntity>
         if (!string.IsNullOrEmpty(includeProperties))
             _includeProperties = includeProperties;
 
-        query = _includeProperties.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+        query = _includeProperties.Split([','], StringSplitOptions.RemoveEmptyEntries)
             .Aggregate(query, (current, includeProperty) => current.Include(includeProperty));
 
-        return orderBy != default ? orderBy(query) : query;
+        return orderBy != null ? orderBy(query) : query;
     }
 
     public virtual IQueryable<TDest> Get<TDest>(Expression<Func<TEntity, bool>> filter = null,
         Expression<Func<TEntity, TDest>> select = null,
-        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy = null, string includeProperties = default)
+        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy = null, string includeProperties = null)
     {
         IQueryable<TEntity> query = _dbSet.AsNoTracking();
 

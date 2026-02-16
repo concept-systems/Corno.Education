@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Corno.Data.Core;
 using Corno.Data.Corno;
+using Corno.Logger;
 using Corno.Services.Core.Interfaces;
 using Corno.Services.Corno.Interfaces;
 
@@ -722,17 +723,17 @@ public class ExamServerHelper
     {
         try
         {
-            var year =
+            var revalDate =
                 examService.Tbl_EXAM_SCHEDULE_MSTR_Repository.Get(
                     c => c.Num_FK_INST_NO == instance && c.Num_FK_COPRT_NO == coursePartId).FirstOrDefault();
-            if (null != year)
-                return year.Dtm_Reval_Date;
+            if (null != revalDate)
+                return revalDate.Dtm_Reval_Date;
         }
-        catch
+        catch (Exception exception)
         {
             // ignored
+            LogHandler.LogError(exception);
         }
-
         return null;
     }
 
@@ -1084,10 +1085,14 @@ public class ExamServerHelper
         var feeStructure = new FeeStructure();
 
         // Get Environment Month & Year.
-        var environmentSetting = cornoService.EnvironmentSettingRepository
+        /*var environmentSetting = cornoService.EnvironmentSettingRepository
             .Get(i => i.InstanceId == instanceId).FirstOrDefault();
         if (null == environmentSetting)
-            throw new Exception("Instance No. " + instanceId + " is not created in EnvironmentSetting Table.");
+            throw new Exception("Instance No. " + instanceId + " is not created in EnvironmentSetting Table.");*/
+        var environmentSetting = cornoService.EnvironmentSettingRepository
+            .Get(i => i.Status == "A").LastOrDefault();
+        if (null == environmentSetting)
+            throw new Exception("Environment settings is not available for status 'A'.");
 
         var lastFormFillingDate = environmentSetting.ExamDate?.AddDays(-5);
         if (DateTime.Today.Date > lastFormFillingDate?.Date)

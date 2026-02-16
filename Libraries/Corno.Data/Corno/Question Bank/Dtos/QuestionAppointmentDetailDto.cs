@@ -12,6 +12,7 @@ public class QuestionAppointmentDetailDto
     public string StaffName { get; set; }
     public bool IsSetter { get; set; }
     public bool? IsChecker { get; set; }
+    public bool IsModerator { get; set; }
     public string EmailId { get; set; }
     public string  MobileNo { get; set; }
     public int? EmailCount { get; set; }

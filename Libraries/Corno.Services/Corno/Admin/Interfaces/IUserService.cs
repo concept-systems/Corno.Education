@@ -1,18 +1,17 @@
-﻿using Corno.Data.Admin;
+using Corno.Data.Admin;
 using Corno.Data.ViewModels.Admin;
 using Corno.Services.Corno.Interfaces;
 using System.Collections.Generic;
 
 namespace Corno.Services.Corno.Admin.Interfaces;
 
-public interface IUserService : IMainService<AspNetUser>
+public interface IUserService : IMainService<ApplicationUser>
 {
     UserCrudViewModel GetViewModelWithRoles(string id);
 
-    AspNetUser Create(UserCrudViewModel viewModel);
-    //AspNetUser CreatePaperSetter(string mobileNo);
-    AspNetUser CreateUser(string mobileNo, List<string> roles);
-    AspNetUser Edit(UserCrudViewModel viewModel);
+    ApplicationUser Create(UserCrudViewModel viewModel);
+    ApplicationUser CreateUser(string mobileNo, List<string> roles);
+    ApplicationUser Edit(UserCrudViewModel viewModel);
 
-    AspNetUser ChangePassword(UserCrudViewModel viewModel);
+    ApplicationUser ChangePassword(UserCrudViewModel viewModel);
 }

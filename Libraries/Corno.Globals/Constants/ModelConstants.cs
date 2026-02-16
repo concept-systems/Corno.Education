@@ -110,4 +110,12 @@ public static class ModelConstants
     public const string Create = "Create";
     public const string Edit = "Edit";
     public const string Title = "Title";
+    public const string Status = "Status";
+    public const string SubjectName = "SubjectName";
+    public const string FacultyName = "FacultyName";
+    public const string CourseName = "CourseName";
+    public const string CoursePartName = "CoursePartName";
+    public const string SetsToBeDrawn = "SetsToBeDrawn";
+    public const string PaperCategoryName = "PaperCategoryName";
+    public const string SetNo = "Set No.";
 }

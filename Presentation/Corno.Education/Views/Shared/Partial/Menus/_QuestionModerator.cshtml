@@ -1,0 +1,13 @@
+@using Corno.Globals.Constants
+<li>
+    <a href="@Url.Action("Index", "Home")" data-toggle="tooltip" data-placement="bottom" title="Home">
+        <i class="fa fa-home"></i>
+        <span class="k-font-weight-bold">Home</span>
+    </a>
+</li>
+<li>
+    <a href="@Url.Action("Index", "PaperGeneration", new { area = "Question Bank" })" data-toggle="tooltip" data-placement="bottom" title="Paper Generation">
+        <i class="fa fa-file-text-o"></i>
+        <span class="k-font-weight-bold">Paper Generation</span>
+    </a>
+</li>
