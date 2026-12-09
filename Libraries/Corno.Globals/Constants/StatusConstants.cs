@@ -29,4 +29,6 @@ public static class StatusConstants
     public const string NeedsRevision = "Needs Revision";
     public const string Generated = "Generated";
     public const string Created = "Created";
+    public const string Modified = "Modified";
+    public const string Used = "Used";
 }

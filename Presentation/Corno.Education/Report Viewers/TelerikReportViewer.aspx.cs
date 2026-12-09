@@ -15,6 +15,7 @@ using Corno.Reports.Registration;
 using Corno.Reports.Revaluation;
 using Corno.Reports.Time_Table;
 using Corno.Services.Bootstrapper;
+using Corno.Reports.Base;
 using Corno.Services.Core.Interfaces;
 using Telerik.Reporting;
 
@@ -262,13 +263,19 @@ public partial class TelerikReportViewer : Page
         if (!(HttpContext.Current.Session[ModelConstants.Report] is Report report))
             report = GetReport();
 
-        if (null == report) return;
+        if (report == null)
+            return;
+
+        if (!IsPostBack)
+            BaseReport.EnsureReportHasContent(report);
 
         ReportViewer1.ReportSource = report;
         ReportViewer1.ShowPrintButton = true;
-        ReportViewer1.RefreshReport();
 
-        Session[ModelConstants.Report] = null;
+        if (!IsPostBack)
+            ReportViewer1.RefreshReport();
+
+        Session[ModelConstants.Report] = report;
     }
 
 

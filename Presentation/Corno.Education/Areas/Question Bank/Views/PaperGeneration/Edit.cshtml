@@ -5,21 +5,86 @@
 
 @{
     ViewBag.Title = "Edit Paper";
+    var generationReportJson = ViewBag.GenerationReportJson as string;
 }
 
 @Html.AntiForgeryToken()
 
+<script type="text/javascript">
+    function escapeHtml(text) {
+        if (text === null || text === undefined) return '';
+        return $('<div/>').text(text).html();
+    }
+
+    function showBootboxAlert(message, alertType) {
+        if (typeof bootbox === 'undefined') {
+            window.alert(message);
+            return;
+        }
+
+        var iconHtml = '<i class="fa fa-info-circle text-info fa-lg"></i> ';
+        var className = '';
+        if (alertType === 'success') {
+            iconHtml = '<i class="fa fa-check-circle text-success fa-lg"></i> ';
+            className = 'bootbox-success';
+        } else if (alertType === 'warning') {
+            iconHtml = '<i class="fa fa-exclamation-triangle text-warning fa-lg"></i> ';
+            className = 'bootbox-warning';
+        } else if (alertType === 'error') {
+            iconHtml = '<i class="fa fa-times-circle text-danger fa-lg"></i> ';
+            className = 'bootbox-error';
+        }
+
+        bootbox.alert({
+            message: '<div style="font-size:15px;">' + iconHtml + escapeHtml(message) + '</div>',
+            className: className,
+            centerVertical: true,
+            backdrop: true
+        });
+    }
+
+    function showBootboxConfirm(message, onConfirm) {
+        if (typeof bootbox === 'undefined') {
+            if (window.confirm(message)) {
+                onConfirm(true);
+            }
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<div style="font-size:15px;"><i class="fa fa-question-circle text-primary fa-lg"></i> ' + escapeHtml(message) + '</div>',
+            centerVertical: true,
+            backdrop: true,
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> No',
+                    className: 'btn-default'
+                }
+            },
+            callback: function (result) {
+                if (onConfirm) {
+                    onConfirm(result);
+                }
+            }
+        });
+    }
+</script>
+
 @if (TempData["Success"] != null)
 {
     <script type="text/javascript">
-        bootbox.alert("@TempData["Success"]");
+        $(function () { showBootboxAlert(@Html.Raw(Json.Encode(TempData["Success"])), 'success'); });
     </script>
 }
 
 @if (TempData["Error"] != null)
 {
     <script type="text/javascript">
-        bootbox.alert("@TempData["Error"]");
+        $(function () { showBootboxAlert(@Html.Raw(Json.Encode(TempData["Error"])), 'error'); });
     </script>
 }
 
@@ -38,7 +103,7 @@
                         .ThemeColor(ThemeColor.Info)
                         .Content("Back to List")
                         .Events(e => e.Click("onBackToList"))
-                        .HtmlAttributes(new { @class = "w-100" }))
+                        .HtmlAttributes(new { type = "button", @class = "w-100" }))
                 </div>
             </div>
         </div>
@@ -55,19 +120,35 @@
             <table class="table table-bordered">
                 <tr>
                     <td><strong>Faculty:</strong></td>
-                    <td>@Model.FacultyName</td>
+                    <td>
+                        @(Model.FacultyId.HasValue
+                            ? string.Format("({0}) {1}", Model.FacultyId.Value, Model.FacultyName)
+                            : Model.FacultyName)
+                    </td>
                     <td><strong>Course:</strong></td>
-                    <td>@Model.CourseName</td>
+                    <td>
+                        @(Model.CourseId.HasValue
+                            ? string.Format("({0}) {1}", Model.CourseId.Value, Model.CourseName)
+                            : Model.CourseName)
+                    </td>
                 </tr>
                 <tr>
                     <td><strong>Course Part:</strong></td>
-                    <td>@Model.CoursePartName</td>
+                    <td>
+                        @(Model.CoursePartId.HasValue
+                            ? string.Format("({0}) {1}", Model.CoursePartId.Value, Model.CoursePartName)
+                            : Model.CoursePartName)
+                    </td>
                     <td><strong>Branch:</strong></td>
                     <td>@(Model.BranchName ?? "N/A")</td>
                 </tr>
                 <tr>
                     <td><strong>Subject:</strong></td>
-                    <td>@Model.SubjectName</td>
+                    <td>
+                        @(Model.SubjectId.HasValue
+                            ? string.Format("({0}) {1}", Model.SubjectId.Value, Model.SubjectName)
+                            : Model.SubjectName)
+                    </td>
                     <td><strong>Paper Category:</strong></td>
                     <td>@Model.PaperCategoryName</td>
                 </tr>
@@ -75,7 +156,7 @@
 
             <div class="form-group" style="margin-top: 20px;">
                 <div class="row">
-                    <div class="col-sm-8">
+                    <div class="col-sm-4">
                         <div class="k-actions k-actions-horizontal k-actions-start">
                             <label class="control-label">Paper Generation Mode:</label>
                             <div>
@@ -90,8 +171,16 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-sm-4">
-                        <div class="k-actions k-actions-horizontal k-actions-end">
+                    <div class="col-sm-8">
+                        <div class="k-actions k-actions-horizontal k-actions-end paper-gen-toolbar">
+                            @(Html.Kendo().Button()
+                                .Name("btnPreviewNew")
+                                .Icon("preview")
+                                .FillMode(ButtonFillMode.Outline)
+                                .ThemeColor(ThemeColor.Success)
+                                .Content("Preview (New)")
+                                .Events(e => e.Click("onPreviewNewClick"))
+                                .HtmlAttributes(new { @class = "preview-button" }))
                             @(Html.Kendo().Button()
                                 .Name("btnGenerate")
                                 .Icon("refresh")
@@ -100,6 +189,17 @@
                                 .Content("Generate")
                                 .Events(e => e.Click("onGenerateClick"))
                                 .HtmlAttributes(new { @class = "generate-button", @style = "display: none;" }))
+                            @*@if (User.IsInRole(RoleConstants.Admin))
+                            {*@
+                                @(Html.Kendo().Button()
+                                    .Name("btnReleasePaper")
+                                    .Icon("undo")
+                                    .FillMode(ButtonFillMode.Outline)
+                                    .ThemeColor(ThemeColor.Warning)
+                                    .Content("Release/Clear")
+                                    .Events(e => e.Click("onReleasePaperClick"))
+                                    .HtmlAttributes(new { @class = "release-button" }))
+                            @*}*@
                             @(Html.Kendo().Button()
                                 .Name("btnPreview")
                                 .Icon("preview")
@@ -107,13 +207,32 @@
                                 .ThemeColor(ThemeColor.Info)
                                 .Content("Preview")
                                 .Events(e => e.Click("onPreviewClick"))
-                                .HtmlAttributes(new {@class = "preview-button" }))
+                                .HtmlAttributes(new { @class = "preview-button" }))
                         </div>
                     </div>
                 </div>
             </div>
 
             <style>
+                .paper-gen-toolbar {
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
+
+                .paper-gen-toolbar .k-button {
+                    width: auto !important;
+                    min-width: max-content;
+                    flex: 0 0 auto;
+                    white-space: nowrap;
+                    overflow: visible;
+                }
+
+                .paper-gen-toolbar .k-button .k-button-text {
+                    white-space: nowrap;
+                    overflow: visible;
+                    text-overflow: clip;
+                }
+
                 .k-grid-header th {
                     white-space: nowrap !important;
                     overflow: visible !important;
@@ -147,15 +266,85 @@
                 #questionSelectionMessage .close:hover, #createQuestionMessage .close:hover {
                     opacity: 1;
                 }
+
+                .paper-row-pending {
+                    background-color: #fcf8e3 !important;
+                }
+
+                .incomplete-report-panel {
+                    border: 1px solid #f0ad4e;
+                    border-radius: 4px;
+                    padding: 15px;
+                    margin-bottom: 20px;
+                    background-color: #fffaf0;
+                }
+
+                .incomplete-report-panel h4 {
+                    margin-top: 0;
+                    color: #8a6d3b;
+                }
+
+                .incomplete-report-table-wrap {
+                    max-height: 360px;
+                    overflow: auto;
+                    margin-top: 10px;
+                }
+
+                .bootbox-warning .modal-content {
+                    border-color: #f0ad4e;
+                }
+
+                .bootbox-success .modal-content {
+                    border-color: #5cb85c;
+                }
+
+                .bootbox-error .modal-content {
+                    border-color: #d9534f;
+                }
+
+                .bootbox .modal-dialog {
+                    margin-top: 0;
+                }
             </style>
+
+            <div class="incomplete-report-panel" id="incompleteReportPanel" style="display: none;">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h4>Incomplete Generation Report</h4>
+                        <p id="incompleteReportSummary"></p>
+                    </div>
+                    <div class="col-sm-4 text-right" style="padding-top: 10px;">
+                        <a class="btn btn-default" id="btnDownloadIncompleteCsv"
+                           href="@Url.Action("DownloadIncompleteReport", "PaperGeneration", new { area = "Question Bank", id = Model.Id })">
+                            <i class="fa fa-download"></i> Download CSV
+                        </a>
+                    </div>
+                </div>
+                <div class="incomplete-report-table-wrap">
+                    <table class="table table-bordered table-striped" id="incompleteReportTable">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width:60px;">Q.No</th>
+                                <th class="text-center" style="width:70px;">Section</th>
+                                <th style="width:120px;">Question Type</th>
+                                <th class="text-center" style="width:60px;">Unit</th>
+                                <th style="width:140px;">Unit Name</th>
+                                <th class="text-center" style="width:90px;">Difficulty</th>
+                                <th class="text-center" style="width:60px;">Marks</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incompleteReportBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="form-group" style="margin-top: 20px;">
                 @(Html.Kendo().Grid<dynamic>()
                     .Name("gridPaperDetails")
                     .HtmlAttributes(new { style = "width: 100%;" })
-                    .Pageable(pageable => pageable
-                        .ButtonCount(5)
-                        .PageSizes(new[] { 10, 20, 50, 100 }))
-                    .Scrollable(scroll => scroll.Virtual(true))
+                    .Scrollable(scroll => scroll.Virtual(false))
+                    .Pageable(pageable => pageable.PageSizes(new[] { 20, 50, 100 }))
                     .Filterable(f => f.Mode(GridFilterMode.Row))
                     .Resizable(resize => resize.Columns(true))
                     .Height(500)
@@ -165,6 +354,7 @@
                         {
                             command.Custom("Edit").Text(" ").IconClass("fa fa-edit").Click("onEditQuestionClick").HtmlAttributes(new { @class = "btn-edit-question" });
                         }).Title("Action").Hidden(true);
+                        columns.Bound("QuestionId").Hidden();
                         columns.Bound("QuestionNo").Title("Q.No").HtmlAttributes(new { @class = "k-text-center" });
                         columns.Bound("ChapterUnitNo").Title("Unit").HtmlAttributes(new { @class = "k-text-center" });
                         columns.Bound("DifficultyLevel").Title("Difficulty").HtmlAttributes(new { @class = "k-text-center" });
@@ -179,9 +369,43 @@
                     })
                     .DataSource(dataSource => dataSource
                         .Ajax()
+                        .ServerOperation(false)
                         .PageSize(50)
                         .Read(read => read.Action("ReadPaperDetails", "PaperGeneration", new { area = "Question Bank", paperId = Model.Id }))
-                    ))
+                    )
+                    .Events(e => e.DataBound("onPaperDetailsDataBound")))
+            </div>
+        </div>
+        <div class="k-card-footer">
+            <div class="k-actions k-actions-horizontal k-actions-end">
+                @(Html.Kendo().Button()
+                    .Name("btnAnalysis")
+                    .Icon("display-inline-block")
+                    .FillMode(ButtonFillMode.Outline)
+                    .ThemeColor(ThemeColor.Tertiary)
+                    .Content("Analysis Report")
+                    .Events(e => e.Click("onAnalysisClick")))
+                @(Html.Kendo().Button()
+                    .Name("btnPreviewModelAnswer")
+                    .Icon("file")
+                    .FillMode(ButtonFillMode.Outline)
+                    .ThemeColor(ThemeColor.Tertiary)
+                    .Content("Preview Model Answer")
+                    .Events(e => e.Click("onPreviewModelAnswerClick")))
+                @(Html.Kendo().Button()
+                    .Name("btnPreviewModelAnswerNew")
+                    .Icon("file")
+                    .FillMode(ButtonFillMode.Outline)
+                    .ThemeColor(ThemeColor.Success)
+                    .Content("Preview Model Answer (New)")
+                    .Events(e => e.Click("onPreviewModelAnswerNewClick")))
+                @(Html.Kendo().Button()
+                    .Name("btnDrawSet")
+                    .Icon("file-txt")
+                    .FillMode(ButtonFillMode.Outline)
+                    .ThemeColor(ThemeColor.Tertiary)
+                    .Content("Draw Set")
+                    .Events(e => e.Click("onDrawSetClick")))
             </div>
         </div>
     </div>
@@ -200,51 +424,70 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
+            <p class="text-muted small" style="margin-bottom: 10px;">Select a single question from the grid below.</p>
             <div class="form-group">
-                @(Html.Kendo().MultiColumnComboBox()
-                    .Name("questionComboBox")
-                    .DataTextField("QuestionText")
-                    .DataValueField("Id")
-                    .Filter("contains")
-                    .MinLength(0)
-                    .Placeholder("Select or search question...")
+                @(Html.Kendo().Grid<dynamic>()
+                    .Name("questionSelectionGrid")
+                    .HtmlAttributes(new { style = "width: 100%;" })
+                    .Height(320)
+                    .Scrollable(s => s.Virtual(false))
+                    .Pageable(p => p.Enabled(false))
+                    .Filterable(f => f.Mode(GridFilterMode.Row))
+                    .Selectable(s => s.Mode(GridSelectionMode.Single).Type(GridSelectionType.Row))
                     .Columns(columns =>
                     {
-                        columns.Add().Field("QuestionText").Title("Question Text").Width(400);
-                        columns.Add().Field("ModelAnswer").Title("Model Answer").Width(200);
-                        columns.Add().Field("ChapterId").Title("Chapter").Width(100);
-                        columns.Add().Field("CoNo").Title("CO").Width(80);
-                        columns.Add().Field("TaxonomySerialNo").Title("Taxonomy").Width(100);
+                        columns.Bound("QuestionText").Title("Question Text").Width(450).Encoded(false)
+                            .HtmlAttributes(new { @class = "k-text-left" })
+                            .HeaderHtmlAttributes(new { @class = "k-text-left" });
+                        columns.Bound("ModelAnswer").Title("Model Answer").Width(300).Encoded(false)
+                            .HtmlAttributes(new { @class = "k-text-left" })
+                            .HeaderHtmlAttributes(new { @class = "k-text-left" });
+                        columns.Bound("QuestionTypeName").Title("Question Type").Width(140).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("DifficultyLevelName").Title("Difficulty Level").Width(140).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("LastUsed").Title("Last Used").Width(110).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("NoOfAttempts").Title("Attempts").Width(100).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("ChapterId").Title("Unit").Width(80).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("SubUnitName").Title("Sub Unit").Width(100).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("CoNo").Title("CO").Width(60).HtmlAttributes(new { @class = "k-text-center" });
+                        columns.Bound("TaxonomySerialNo").Title("Taxonomy").Width(80).HtmlAttributes(new { @class = "k-text-center" });
                     })
-                    .DataSource(source => source
-                        .ServerFiltering(true)
+                    .DataSource(dataSource => dataSource
+                        .Ajax()
                         .Read(read => read.Action("GetAvailableQuestions", "PaperGeneration", new { area = "Question Bank" })
                             .Data("getQuestionFilterData"))
-                    )
-                    .HtmlAttributes(new { style = "width: 100%;" }))
+                    ))
             </div>
-            <div class="form-group">
-                @(Html.Kendo().Button()
-                    .Name("btnSelectQuestion")
-                    .Icon("check")
-                    .FillMode(ButtonFillMode.Solid)
-                    .ThemeColor(ThemeColor.Primary)
-                    .Content("Select")
-                    .Events(e => e.Click("onSelectQuestion")))
-                @(Html.Kendo().Button()
-                    .Name("btnCreateNewQuestion")
-                    .Icon("plus")
-                    .FillMode(ButtonFillMode.Outline)
-                    .ThemeColor(ThemeColor.Info)
-                    .Content("Create New Question")
-                    .Events(e => e.Click("onCreateNewQuestion")))
-                @(Html.Kendo().Button()
-                    .Name("btnCancelQuestionSelection")
-                    .Icon("cancel")
-                    .FillMode(ButtonFillMode.Outline)
-                    .ThemeColor(ThemeColor.Secondary)
-                    .Content("Cancel")
-                    .Events(e => e.Click("onCancelQuestionSelection")))
+            <div class="form-group k-text-right">
+                <div class="k-actions k-actions-horizontal k-actions-end">
+                    @(Html.Kendo().Button()
+                        .Name("btnCreateNewQuestion")
+                        .Icon("plus")
+                        .FillMode(ButtonFillMode.Outline)
+                        .ThemeColor(ThemeColor.Info)
+                        .Content("Create New")
+                        .Events(e => e.Click("onCreateNewQuestion")))
+                    @(Html.Kendo().Button()
+                        .Name("btnEditExistingQuestion")
+                        .Icon("edit")
+                        .FillMode(ButtonFillMode.Outline)
+                        .ThemeColor(ThemeColor.Warning)
+                        .Content("Edit Existing")
+                        .Events(e => e.Click("onEditExistingQuestion")))
+                    @(Html.Kendo().Button()
+                        .Name("btnSelectQuestion")
+                        .Icon("check")
+                        .FillMode(ButtonFillMode.Solid)
+                        .ThemeColor(ThemeColor.Primary)
+                        .Content("Use selected")
+                        .Events(e => e.Click("onSelectQuestion")))
+                    @(Html.Kendo().Button()
+                        .Name("btnCancelQuestionSelection")
+                        .Icon("cancel")
+                        .FillMode(ButtonFillMode.Outline)
+                        .ThemeColor(ThemeColor.Secondary)
+                        .Content("Cancel")
+                        .Events(e => e.Click("onCancelQuestionSelection")))
+                </div>
             </div>
         </div>
     </div>
@@ -274,6 +517,27 @@
                 @(Html.Kendo().Editor()
                     .Name("newModelAnswer")
                     .HtmlAttributes(new { style = "width: 100%; height: 200px;" }))
+            </div>
+            <div class="form-group row">
+                <div class="col-md-4">
+                    <label>Question Type:</label>
+                    <p class="form-control-static" id="newQuestionTypeDisplay"></p>
+                </div>
+                <div class="col-md-4">
+                    <label>Unit (Chapter):</label>
+                    <p class="form-control-static" id="newChapterDisplay"></p>
+                </div>
+                <div class="col-md-4">
+                    <label>Sub Unit:</label>
+                    @(Html.Kendo().DropDownList()
+                        .Name("newSubUnitId")
+                        .OptionLabel("Select Sub Unit...")
+                        .DataTextField("Name")
+                        .DataValueField("Id")
+                        .HtmlAttributes(new { style = "width: 100%;" })
+                        .DataSource(ds => ds
+                            .Read(r => r.Action("GetSubUnits", "PaperGeneration", new { area = "Question Bank" }))))
+                </div>
             </div>
             <div class="form-group row">
                 <div class="col-md-6">
@@ -324,6 +588,16 @@
                         .Spinners(true)
                         .HtmlAttributes(new { style = "width: 100%;" }))
                 </div>
+                <div class="col-md-6">
+                    <label>Marks:</label>
+                    @(Html.Kendo().NumericTextBox()
+                        .Name("newMarks")
+                        .Decimals(0)
+                        .Min(0)
+                        .Format("n0")
+                        .Spinners(false)
+                        .HtmlAttributes(new { style = "width: 100%;", @readonly = "readonly" }))
+                </div>
             </div>
             <div class="form-group">
                 @(Html.Kendo().Button()
@@ -350,6 +624,94 @@
     var currentPaperId = @Model.Id;
     var currentSubjectId = @(Model.SubjectId ?? 0);
     var currentPaperCategoryId = @(Model.PaperCategoryId ?? 0);
+    var editingQuestionId = 0;
+    var questionPopupMode = null; // 'create' | 'edit'
+    var currentPaperDetailData = null;
+    var initialGenerationReport = @Html.Raw(string.IsNullOrEmpty(generationReportJson) ? "null" : generationReportJson);
+    var generationProgressDialog = null;
+
+    function renderIncompleteReport(report) {
+        if (!report || !report.IncompleteRows || report.IncompleteRows.length === 0) {
+            $('#incompleteReportPanel').hide();
+            return;
+        }
+
+        $('#incompleteReportSummary').html(
+            '<strong>' + report.SelectedCount + '</strong> of <strong>' + report.TotalRows +
+            '</strong> questions selected &mdash; <strong class="text-warning">' + report.PendingCount + ' incomplete</strong>'
+        );
+
+        var $tbody = $('#incompleteReportBody').empty();
+        $.each(report.IncompleteRows, function (_, row) {
+            $tbody.append(
+                '<tr>' +
+                '<td class="text-center">' + escapeHtml(row.QuestionNo) + '</td>' +
+                '<td class="text-center">' + escapeHtml(row.SectionNo) + '</td>' +
+                '<td>' + escapeHtml(row.QuestionTypeName) + '</td>' +
+                '<td class="text-center">' + escapeHtml(row.ChapterId) + '</td>' +
+                '<td>' + escapeHtml(row.ChapterName) + '</td>' +
+                '<td class="text-center">' + escapeHtml(row.DifficultyLevelName) + '</td>' +
+                '<td class="text-center">' + escapeHtml(row.Marks) + '</td>' +
+                '<td>' + escapeHtml(row.Reason) + '</td>' +
+                '</tr>'
+            );
+        });
+
+        $('#incompleteReportPanel').show();
+    }
+
+    function refreshPaperDetailsGrid() {
+        var grid = $('#gridPaperDetails').data('kendoGrid');
+        if (grid) {
+            grid.dataSource.read();
+        }
+    }
+
+    function showGenerationProgress() {
+        generationProgressDialog = bootbox.dialog({
+            title: '<i class="fa fa-cog fa-spin"></i> Generating Paper',
+            message: '<div class="text-center" style="padding: 20px;">' +
+                '<i class="fa fa-spinner fa-spin fa-3x text-primary"></i>' +
+                '<p style="margin-top: 15px; font-size: 16px;">Auto-selecting questions for all paper rows...</p>' +
+                '<p class="text-muted">Please wait. Do not close or refresh this page.</p>' +
+                '</div>',
+            closeButton: false,
+            onEscape: false,
+            centerVertical: true,
+            backdrop: true,
+            buttons: {}
+        });
+    }
+
+    function hideGenerationProgress() {
+        if (generationProgressDialog) {
+            try {
+                generationProgressDialog.modal('hide');
+            } catch (e) {
+                bootbox.hideAll();
+            }
+            generationProgressDialog = null;
+        } else {
+            bootbox.hideAll();
+        }
+    }
+
+    function scrollToIncompleteReport() {
+        var $panel = $('#incompleteReportPanel');
+        if ($panel.is(':visible')) {
+            $('html, body').animate({ scrollTop: $panel.offset().top - 20 }, 400);
+        }
+    }
+
+    function onPaperDetailsDataBound(e) {
+        var rows = e.sender.tbody.children();
+        rows.each(function () {
+            var dataItem = e.sender.dataItem(this);
+            if (dataItem && (!dataItem.QuestionId || dataItem.QuestionId <= 0)) {
+                $(this).addClass('paper-row-pending');
+            }
+        });
+    }
 
     $(document).ready(function () {
         // Wait for grid to be initialized
@@ -397,75 +759,92 @@
         $('.btn-edit-question').hide();
         $('#btnGenerate').show();
         $('#btnPreview').show();
+
+        if (initialGenerationReport) {
+            renderIncompleteReport(initialGenerationReport);
+        }
     });
 
     function onBackToList() {
-        window.location.href = '@Url.Action("Index", "PaperGeneration", new { area = "Question Bank" })';
+        window.location.href = '/Question Bank/PaperGeneration/Index';
     }
 
-    function onPreviewClick() {
-        var paperType = $('input[name="paperType"]:checked').val();
-        
-        // Create a form to submit the request and open PDF in new tab
+    function submitPaperAction(action, target) {
         var form = $('<form>', {
             'method': 'POST',
-            'action': '@Url.Action("Preview", "PaperGeneration", new { area = "Question Bank" })',
-            'target': '_blank'
+            'action': action,
+            'target': target || '_self'
         });
-        
-        // Add anti-forgery token
+
         form.append($('<input>', {
             'type': 'hidden',
             'name': '__RequestVerificationToken',
             'value': $('input[name="__RequestVerificationToken"]').val()
         }));
-        
-        // Add paper ID and type
+
         form.append($('<input>', {
             'type': 'hidden',
             'name': 'id',
             'value': currentPaperId
         }));
-        
-        form.append($('<input>', {
-            'type': 'hidden',
-            'name': 'paperType',
-            'value': paperType || 'Automatic'
-        }));
-        
-        // Append form to body, submit, and remove
+
         $('body').append(form);
         form.submit();
         form.remove();
-        
-        // Refresh grid after a short delay to show any updates
-        setTimeout(function() {
-            $('#gridPaperDetails').data('kendoGrid').dataSource.read();
-        }, 1000);
     }
 
-    var currentPaperDetailData = null;
+    function onPreviewClick() {
+        submitPaperAction('@Url.Action("Preview", "PaperGeneration", new { area = "Question Bank" })', '_blank');
+    }
+
+    function onPreviewNewClick() {
+        submitPaperAction('@Url.Action("PreviewNew", "PaperGeneration", new { area = "Question Bank" })', '_blank');
+    }
+
+    function onPreviewModelAnswerClick() {
+        submitPaperAction('@Url.Action("PreviewModelAnswer", "PaperGeneration", new { area = "Question Bank" })', '_blank');
+    }
+
+    function onPreviewModelAnswerNewClick() {
+        submitPaperAction('@Url.Action("PreviewModelAnswerNew", "PaperGeneration", new { area = "Question Bank" })', '_blank');
+    }
+
+    function onAnalysisClick() {
+        submitPaperAction('@Url.Action("Analysis", "PaperGeneration", new { area = "Question Bank" })');
+    }
+
+    function onDrawSetClick() {
+        showBootboxConfirm('Draw this paper set? It will be finalized and removed from your list.', function (result) {
+            if (result) {
+                submitPaperAction('@Url.Action("Draw", "PaperGeneration", new { area = "Question Bank" })');
+            }
+        });
+    }
 
     function onEditQuestionClick(e) {
         e.preventDefault();
         var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
         currentPaperDetailId = dataItem.Id;
-        currentPaperDetailData = dataItem; // Store the data item for use in filter
+        currentPaperDetailData = dataItem.toJSON ? dataItem.toJSON() : $.extend({}, dataItem);
 
         // Clear any previous messages
         hideQuestionSelectionMessage();
 
         // Show popup first
         $('#questionSelectionPopup').kendoWindow({
-            width: "900px",
-            height: "500px",
+            width: "950px",
+            height: "560px",
             modal: true,
             title: "Select Question",
             visible: false
         }).data('kendoWindow').center().open();
 
         // Load questions for this question number, type, and difficulty after popup is shown
-        $('#questionComboBox').data('kendoMultiColumnComboBox').dataSource.read();
+        var grid = $('#questionSelectionGrid').data('kendoGrid');
+        if (grid) {
+            grid.dataSource.read();
+            grid.clearSelection();
+        }
     }
 
     function getQuestionFilterData() {
@@ -492,12 +871,20 @@
             }
         }
 
+        console.log("questionNo: " + (dataItem ? dataItem.QuestionNo : 0));
+        console.log("questionTypeId: " + (dataItem ? dataItem.QuestionTypeId : 0));
+        console.log("difficultyLevel: " + (dataItem ? dataItem.DifficultyLevel : 0));
+        console.log("subjectId: " + currentSubjectId);
+        console.log("paperCategoryId: " + currentPaperCategoryId);
+        console.log("chapterId: " + (dataItem ? (dataItem.ChapterUnitNo != null ? dataItem.ChapterUnitNo : 0) : 0));
+
         return {
             questionNo: dataItem ? dataItem.QuestionNo : 0,
             questionTypeId: dataItem ? dataItem.QuestionTypeId : 0,
             difficultyLevel: dataItem ? dataItem.DifficultyLevel : 0,
             subjectId: currentSubjectId,
-            paperCategoryId: currentPaperCategoryId
+            paperCategoryId: currentPaperCategoryId,
+            chapterId: dataItem ? (dataItem.ChapterUnitNo != null ? dataItem.ChapterUnitNo : 0) : 0
         };
     }
 
@@ -522,11 +909,12 @@
     }
 
     function onSelectQuestion() {
-        var comboBox = $('#questionComboBox').data('kendoMultiColumnComboBox');
-        var selectedQuestion = comboBox.dataItem();
+        var grid = $('#questionSelectionGrid').data('kendoGrid');
+        var selectedRow = grid ? grid.select() : null;
+        var selectedQuestion = (grid && selectedRow && selectedRow.length) ? grid.dataItem(selectedRow) : null;
 
         if (!selectedQuestion) {
-            showQuestionSelectionMessage("Please select a question.", "warning");
+            showQuestionSelectionMessage("Please select a single question from the grid.", "warning");
             return;
         }
 
@@ -578,47 +966,176 @@
         $('#createQuestionMessage').slideUp();
     }
 
+    function getRowValue(row, camelName, pascalName) {
+        if (!row) return null;
+        if (row[camelName] !== undefined && row[camelName] !== null) return row[camelName];
+        if (row[pascalName] !== undefined && row[pascalName] !== null) return row[pascalName];
+        return null;
+    }
+
+    function clearQuestionPopupEditableFields() {
+        setEditorValue('#newQuestionText', '');
+        setEditorValue('#newModelAnswer', '');
+
+        var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
+        if (difficultyCombo) difficultyCombo.value('');
+
+        var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
+        if (learningPriorityCombo) learningPriorityCombo.value('');
+
+        var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
+        if (coNoNumeric) coNoNumeric.value(null);
+
+        var subUnitDropdown = $('#newSubUnitId').data('kendoDropDownList');
+        if (subUnitDropdown) subUnitDropdown.value('');
+    }
+
+    function setQuestionPopupReadOnlyContext(row) {
+        row = row || {};
+        $('#newQuestionTypeDisplay').text(getRowValue(row, 'questionTypeName', 'QuestionTypeName') || '');
+        var chapterId = getRowValue(row, 'chapterUnitNo', 'ChapterUnitNo');
+        $('#newChapterDisplay').text(chapterId && chapterId > 0 ? chapterId : '');
+
+        var marksNumeric = $('#newMarks').data('kendoNumericTextBox');
+        if (marksNumeric) {
+            marksNumeric.value(getRowValue(row, 'marks', 'Marks') || 0);
+        }
+    }
+
+    function populateQuestionPopupFieldsFromRow(row) {
+        populateQuestionPopupFields({
+            questionText: getRowValue(row, 'questionText', 'QuestionText') || '',
+            modelAnswer: getRowValue(row, 'modelAnswer', 'ModelAnswer') || '',
+            difficultyLevel: getRowValue(row, 'difficultyLevel', 'DifficultyLevel') || 0,
+            learningPriorityId: getRowValue(row, 'learningPriorityId', 'LearningPriorityId'),
+            coNo: getRowValue(row, 'coNo', 'CoNo') || 0,
+            marks: getRowValue(row, 'marks', 'Marks') || 0,
+            subUnitId: getRowValue(row, 'subUnitId', 'SubUnitId'),
+            questionTypeName: getRowValue(row, 'questionTypeName', 'QuestionTypeName') || '',
+            chapterId: getRowValue(row, 'chapterUnitNo', 'ChapterUnitNo') || 0
+        });
+    }
+
+    function populateQuestionPopupFields(response) {
+        var questionText = response.questionText || response.QuestionText || '';
+        var modelAnswer = response.modelAnswer || response.ModelAnswer || '';
+        var difficultyLevel = response.difficultyLevel || response.DifficultyLevel || 0;
+        var learningPriorityId = response.learningPriorityId || response.LearningPriorityId;
+        var coNo = response.coNo != null ? response.coNo : (response.CoNo != null ? response.CoNo : 0);
+        var marks = response.marks || response.Marks || 0;
+        var subUnitId = response.subUnitId || response.SubUnitId;
+        var questionTypeName = response.questionTypeName || response.QuestionTypeName || '';
+        var chapterId = response.chapterId || response.ChapterUnitNo || 0;
+
+        var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
+        if (difficultyCombo) {
+            difficultyCombo.value(difficultyLevel > 0 ? difficultyLevel : '');
+        }
+
+        var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
+        if (learningPriorityCombo) {
+            learningPriorityCombo.value(learningPriorityId || '');
+        }
+
+        var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
+        if (coNoNumeric) {
+            coNoNumeric.value(coNo);
+        }
+
+        $('#newQuestionTypeDisplay').text(questionTypeName);
+        $('#newChapterDisplay').text(chapterId && chapterId > 0 ? chapterId : '');
+
+        var marksNumeric = $('#newMarks').data('kendoNumericTextBox');
+        if (marksNumeric) {
+            marksNumeric.value(marks || 0);
+        }
+
+        var subUnitDropdown = $('#newSubUnitId').data('kendoDropDownList');
+        if (subUnitDropdown) {
+            subUnitDropdown.value(subUnitId || '');
+        }
+
+        setEditorValue('#newQuestionText', questionText);
+        setEditorValue('#newModelAnswer', modelAnswer);
+    }
+
+    function setEditorValue(selector, value) {
+        var editor = $(selector).data('kendoEditor');
+        if (editor) {
+            editor.value(value || '');
+            return;
+        }
+
+        // Fallback if editor widget is not ready yet
+        var textarea = $(selector).closest('.k-editor').find('iframe').contents().find('body');
+        if (textarea.length) {
+            textarea.html(value || '');
+        }
+    }
+
+    function openCreateQuestionPopup(title, onOpen) {
+        var popup = $('#createQuestionPopup');
+        var windowWidget = popup.data('kendoWindow');
+        if (!windowWidget) {
+            popup.kendoWindow({
+                width: "800px",
+                height: "700px",
+                modal: true,
+                title: title,
+                visible: false
+            });
+            windowWidget = popup.data('kendoWindow');
+        }
+
+        windowWidget.title(title);
+        windowWidget.center().open();
+        hideCreateQuestionMessage();
+
+        if (typeof onOpen === 'function') {
+            setTimeout(onOpen, 150);
+        }
+    }
+
     function onCreateNewQuestion() {
         hideQuestionSelectionMessage();
+        questionPopupMode = 'create';
+        editingQuestionId = 0;
         $('#questionSelectionPopup').data('kendoWindow').close();
 
-        // Load PaperDetail data to populate fields
-        $.ajax({
-            url: '@Url.Action("GetPaperDetail", "PaperGeneration", new { area = "Question Bank" })',
-            type: 'GET',
-            data: { paperDetailId: currentPaperDetailId },
-            success: function (response) {
-                if (response.success) {
-                    // Set values from PaperDetail
-                    var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
-                    if (difficultyCombo && response.difficultyLevel > 0) {
-                        difficultyCombo.value(response.difficultyLevel);
-                    }
-
-                    var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
-                    if (learningPriorityCombo && response.learningPriorityId) {
-                        learningPriorityCombo.value(response.learningPriorityId);
-                    }
-
-                    var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
-                    if (coNoNumeric) {
-                        coNoNumeric.value(response.coNo);
-                    }
-                }
-            },
-            error: function () {
-                // Continue even if loading fails
-            }
+        openCreateQuestionPopup("Create New Question", function () {
+            clearQuestionPopupEditableFields();
+            setQuestionPopupReadOnlyContext(currentPaperDetailData);
         });
+    }
 
-        $('#createQuestionPopup').kendoWindow({
-            width: "800px",
-            height: "700px",
-            modal: true,
-            title: "Create New Question",
-            visible: false
-        }).data('kendoWindow').center().open();
-        hideCreateQuestionMessage();
+    function rowHasQuestionContent(row) {
+        var questionText = (getRowValue(row, 'questionText', 'QuestionText') || '').replace(/<[^>]*>/g, '').trim();
+        var modelAnswer = (getRowValue(row, 'modelAnswer', 'ModelAnswer') || '').replace(/<[^>]*>/g, '').trim();
+        return questionText.length > 0 || modelAnswer.length > 0;
+    }
+
+    function onEditExistingQuestion() {
+        if (!currentPaperDetailId || !currentPaperDetailData) {
+            showQuestionSelectionMessage("Unable to identify paper detail row.", "warning");
+            return;
+        }
+
+        console.log("currentPaperDetailId : " + currentPaperDetailId + ", currentPaperDetailData : " + JSON.stringify(currentPaperDetailData));
+
+        var questionId = parseInt(getRowValue(currentPaperDetailData, 'questionId', 'QuestionId'), 10) || 0;
+        if (questionId <= 0 && !rowHasQuestionContent(currentPaperDetailData)) {
+            showQuestionSelectionMessage("No question on this row. Use Create New instead.", "warning");
+            return;
+        }
+
+        hideQuestionSelectionMessage();
+        questionPopupMode = questionId > 0 ? 'edit' : 'editRow';
+        editingQuestionId = questionId > 0 ? questionId : 0;
+        $('#questionSelectionPopup').data('kendoWindow').close();
+
+        openCreateQuestionPopup("Edit Existing Question", function () {
+            populateQuestionPopupFieldsFromRow(currentPaperDetailData);
+        });
     }
 
     function onSaveNewQuestion() {
@@ -630,16 +1147,29 @@
             return;
         }
 
-        // Get values from dropdowns
+        if (!modelAnswer || modelAnswer.trim() === '') {
+            showCreateQuestionMessage("Please enter model answer.", "warning");
+            return;
+        }
+
+        if (!questionPopupMode) {
+            showCreateQuestionMessage("Unable to determine save action.", "warning");
+            return;
+        }
+
         var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
         var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
         var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
+        var subUnitDropdown = $('#newSubUnitId').data('kendoDropDownList');
 
         var difficultyLevel = difficultyCombo ? difficultyCombo.value() : null;
         var learningPriorityId = learningPriorityCombo ? learningPriorityCombo.value() : null;
         var coNo = coNoNumeric ? coNoNumeric.value() : null;
+        var subUnitId = subUnitDropdown ? subUnitDropdown.value() : null;
 
-        // Build data object - send all parameters, use empty string for null values
+        var isCreate = questionPopupMode === 'create';
+        var isEdit = questionPopupMode === 'edit';
+        var isEditRow = questionPopupMode === 'editRow';
         var requestData = {
             paperDetailId: currentPaperDetailId,
             questionText: questionText || '',
@@ -647,66 +1177,87 @@
             difficultyLevel: difficultyLevel || 0,
             learningPriorityId: learningPriorityId || 0,
             coNo: coNo || 0,
+            subUnitId: subUnitId || 0,
             __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
         };
 
-        // Convert 0 back to null for nullable parameters if they were actually empty
+        if (isEdit) {
+            requestData.questionId = editingQuestionId;
+        }
+
         if (difficultyLevel === null || difficultyLevel === undefined || difficultyLevel === '') {
             delete requestData.difficultyLevel;
-        } else {
-            requestData.difficultyLevel = difficultyLevel;
         }
         if (learningPriorityId === null || learningPriorityId === undefined || learningPriorityId === '') {
             delete requestData.learningPriorityId;
-        } else {
-            requestData.learningPriorityId = learningPriorityId;
         }
         if (coNo === null || coNo === undefined || coNo === '') {
             delete requestData.coNo;
-        } else {
-            requestData.coNo = coNo;
+        }
+        if (subUnitId === null || subUnitId === undefined || subUnitId === '') {
+            delete requestData.subUnitId;
         }
 
-        //console.log(JSON.stringify(requestData));
-
-        console.log('Calling CreateQuestion with data:', requestData);
-        console.log('URL:', '@Url.Action("CreateQuestion", "PaperGeneration", new { area = "Question Bank" })');
+        var url = isEdit
+            ? '@Url.Action("UpdateQuestion", "PaperGeneration", new { area = "Question Bank" })'
+            : isEditRow
+                ? '@Url.Action("UpdatePaperDetailFields", "PaperGeneration", new { area = "Question Bank" })'
+                : '@Url.Action("CreateQuestion", "PaperGeneration", new { area = "Question Bank" })';
 
         $.ajax({
-            url: '@Url.Action("CreateQuestion", "PaperGeneration", new { area = "Question Bank" })',
+            url: url,
             type: 'POST',
             traditional: true,
+            dataType: 'json',
             headers: {
                 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
             },
             data: requestData,
             success: function (response) {
                 if (response.success) {
-                    showCreateQuestionMessage("Question created and updated successfully.", "success");
+                    var successMessage = isEdit || isEditRow
+                        ? "Question updated successfully."
+                        : "Question created and assigned successfully.";
+                    showCreateQuestionMessage(successMessage, "success");
                     setTimeout(function() {
+                        editingQuestionId = 0;
+                        questionPopupMode = null;
                         $('#createQuestionPopup').data('kendoWindow').close();
                         $('#gridPaperDetails').data('kendoGrid').dataSource.read();
+                        var selectionGrid = $('#questionSelectionGrid').data('kendoGrid');
+                        if (selectionGrid) {
+                            selectionGrid.dataSource.read();
+                        }
 
-                        // Clear editors
                         $('#newQuestionText').data('kendoEditor').value('');
                         $('#newModelAnswer').data('kendoEditor').value('');
-                        
-                        // Clear dropdowns
-                        var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
-                        if (difficultyCombo) difficultyCombo.value('');
-                        
-                        var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
-                        if (learningPriorityCombo) learningPriorityCombo.value('');
-                        
-                        var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
-                        if (coNoNumeric) coNoNumeric.value(0);
+
+                        var difficultyComboClear = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
+                        if (difficultyComboClear) difficultyComboClear.value('');
+
+                        var learningPriorityComboClear = $('#newLearningPriority').data('kendoMultiColumnComboBox');
+                        if (learningPriorityComboClear) learningPriorityComboClear.value('');
+
+                        var coNoNumericClear = $('#newCoNo').data('kendoNumericTextBox');
+                        if (coNoNumericClear) coNoNumericClear.value(0);
                     }, 1000);
                 } else {
-                    showCreateQuestionMessage(response.message || "Error occurred while creating question.", "danger");
+                    showCreateQuestionMessage(response.message || "Error occurred while saving question.", "danger");
                 }
             },
-            error: function () {
-                showCreateQuestionMessage("Error occurred while creating question.", "danger");
+            error: function (xhr) {
+                var message = "Error occurred while saving question.";
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        var parsed = JSON.parse(xhr.responseText);
+                        if (parsed && parsed.message) {
+                            message = parsed.message;
+                        }
+                    } catch (e) { }
+                }
+                showCreateQuestionMessage(message, "danger");
             }
         });
     }
@@ -718,75 +1269,107 @@
 
     function onCancelCreateQuestion() {
         hideCreateQuestionMessage();
+        editingQuestionId = 0;
+        questionPopupMode = null;
         $('#createQuestionPopup').data('kendoWindow').close();
-        $('#newQuestionText').data('kendoEditor').value('');
-        $('#newModelAnswer').data('kendoEditor').value('');
-        
-        // Clear dropdowns
-        var difficultyCombo = $('#newDifficultyLevel').data('kendoMultiColumnComboBox');
-        if (difficultyCombo) difficultyCombo.value('');
-        
-        var learningPriorityCombo = $('#newLearningPriority').data('kendoMultiColumnComboBox');
-        if (learningPriorityCombo) learningPriorityCombo.value('');
-        
-        var coNoNumeric = $('#newCoNo').data('kendoNumericTextBox');
-        if (coNoNumeric) coNoNumeric.value(0);
+        clearQuestionPopupEditableFields();
     }
 
     function onGenerateClick() {
         var paperType = $('input[name="paperType"]:checked').val();
-        
+
         if (paperType !== 'Automatic') {
-            bootbox.alert("Generate is only available in Automatic mode.");
+            showBootboxAlert('Generate is only available in Automatic mode.', 'warning');
             return;
         }
-        
-        // Confirm before generating
-        bootbox.confirm({
-            message: "This will auto-select questions for all paper details. Do you want to continue?",
-            buttons: {
-                confirm: {
-                    label: 'Yes',
-                    className: 'btn-primary'
-                },
-                cancel: {
-                    label: 'No',
-                    className: 'btn-default'
-                }
-            },
-            callback: function (result) {
-                if (result) {
-                    // Create a form to submit the request
-                    var form = $('<form>', {
-                        'method': 'POST',
-                        'action': '@Url.Action("Generate", "PaperGeneration", new { area = "Question Bank" })'
-                    });
-                    
-                    // Add anti-forgery token
-                    form.append($('<input>', {
-                        'type': 'hidden',
-                        'name': '__RequestVerificationToken',
-                        'value': $('input[name="__RequestVerificationToken"]').val()
-                    }));
-                    
-                    // Add paper ID and type
-                    form.append($('<input>', {
-                        'type': 'hidden',
-                        'name': 'id',
-                        'value': currentPaperId
-                    }));
-                    
-                    form.append($('<input>', {
-                        'type': 'hidden',
-                        'name': 'paperType',
-                        'value': paperType || 'Automatic'
-                    }));
-                    
-                    // Append form to body, submit, and remove
-                    $('body').append(form);
-                    form.submit();
-                }
+
+        showBootboxConfirm('This will auto-select questions for all paper details. Do you want to continue?', function (result) {
+            if (!result) {
+                return;
             }
+
+            showGenerationProgress();
+
+            $.ajax({
+                url: '@Url.Action("GenerateAjax", "PaperGeneration", new { area = "Question Bank" })',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    id: currentPaperId,
+                    paperType: paperType || 'Automatic',
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (response) {
+                    hideGenerationProgress();
+
+                    if (!response || !response.success) {
+                        showBootboxAlert((response && response.message) ? response.message : 'Paper generation failed.', 'error');
+                        return;
+                    }
+
+                    if (response.report) {
+                        renderIncompleteReport(response.report);
+                    } else {
+                        $('#incompleteReportPanel').hide();
+                    }
+
+                    refreshPaperDetailsGrid();
+
+                    showBootboxAlert(response.message, response.isComplete ? 'success' : 'warning');
+
+                    if (response.report && response.report.IncompleteRows && response.report.IncompleteRows.length > 0) {
+                        setTimeout(scrollToIncompleteReport, 300);
+                    }
+                },
+                error: function (xhr) {
+                    hideGenerationProgress();
+                    var message = 'An error occurred during paper generation. Please try again.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+                    showBootboxAlert(message, 'error');
+                }
+            });
+        });
+    }
+
+    function onReleasePaperClick() {
+        showBootboxConfirm('This will release/clear all assigned questions from this paper. Do you want to continue?', function (result) {
+            if (!result) {
+                return;
+            }
+
+            showGenerationProgress();
+
+            $.ajax({
+                url: '@Url.Action("ReleasePaperAjax", "PaperGeneration", new { area = "Question Bank" })',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    id: currentPaperId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (response) {
+                    hideGenerationProgress();
+
+                    if (!response || !response.success) {
+                        showBootboxAlert((response && response.message) ? response.message : 'Release/Clear failed.', 'error');
+                        return;
+                    }
+
+                    $('#incompleteReportPanel').hide();
+                    refreshPaperDetailsGrid();
+                    showBootboxAlert(response.message, 'success');
+                },
+                error: function (xhr) {
+                    hideGenerationProgress();
+                    var message = 'An error occurred while releasing the paper. Please try again.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+                    showBootboxAlert(message, 'error');
+                }
+            });
         });
     }
 </script>

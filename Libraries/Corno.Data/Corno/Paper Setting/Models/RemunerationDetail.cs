@@ -21,6 +21,9 @@ public class RemunerationDetail : BaseModel
     public double? Others { get; set; }
     public double? SchemeOfMarking { get; set; }
     public double? ModelAnswers { get; set; }
+    public double? QB_QuestionFee { get; set; }
+    public double? QB_QuestionModelAnswerFee { get; set; }
+    public double? QB_ModeratorFee { get; set; }
 
     [NotMapped]
     public string CoursePartName { get; set; }
@@ -43,7 +46,10 @@ public class RemunerationDetail : BaseModel
         Others = other.Others;
         SchemeOfMarking = other.SchemeOfMarking;
         ModelAnswers = other.ModelAnswers;
-        
+        QB_QuestionFee = other.QB_QuestionFee;
+        QB_QuestionModelAnswerFee = other.QB_QuestionModelAnswerFee;
+        QB_ModeratorFee = other.QB_ModeratorFee;
+
         Status = other.Status;
 
         ModifiedBy = other.ModifiedBy;

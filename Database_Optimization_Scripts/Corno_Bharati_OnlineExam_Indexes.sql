@@ -305,6 +305,15 @@ BEGIN
 END
 GO
 
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Question_Instance_Staff_Subject_Status' AND object_id = OBJECT_ID('Question'))
+BEGIN
+    CREATE NONCLUSTERED INDEX [IX_Question_Instance_Staff_Subject_Status]
+    ON [dbo].[Question] ([InstanceId], [StaffId], [SubjectId], [Status])
+    INCLUDE ([ChapterId], [SubUnitId], [QuestionTypeId], [PaperCategoryId], [Marks], [Date])
+    PRINT 'Created index: IX_Question_Instance_Staff_Subject_Status'
+END
+GO
+
 -- QuestionAppointment Table Indexes
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_QuestionAppointment_SubjectId' AND object_id = OBJECT_ID('QuestionAppointment'))
 BEGIN

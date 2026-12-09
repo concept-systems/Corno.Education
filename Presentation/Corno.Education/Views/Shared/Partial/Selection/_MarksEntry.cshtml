@@ -29,7 +29,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetColleges", "University");
+                    read.Action("GetColleges", "University", new { area = "" });
                 });
             }))
     </div>
@@ -54,7 +54,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetCentersByCollege", "University")
+                    read.Action("GetCentersByCollege", "University", new { area = "" })
                         .Data("filterCentres");
                 })
                     .ServerFiltering(true);
@@ -93,7 +93,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetCourseTypesByCollege", "University")
+                      read.Action("GetCourseTypesByCollege", "University", new { area = "" })
                           .Data("filterCourseTypes");
                   })
                       .ServerFiltering(true);
@@ -130,7 +130,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetAllCoursesByCollegeAndCourseType", "University")
+                      read.Action("GetAllCoursesByCollegeAndCourseType", "University", new { area = "" })
                           .Data("filterCourses");
                   })
                       .ServerFiltering(true);
@@ -168,7 +168,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetCoursePartsByCourse", "University")
+                      read.Action("GetCoursePartsByCourse", "University", new { area = "" })
                           .Data("filterCourseParts");
                   })
                       .ServerFiltering(true);
@@ -205,7 +205,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetSubjectsByCoursePart", "University")
+                    read.Action("GetSubjectsByCoursePart", "University", new { area = "" })
                         .Data("filterSubjects");
                 })
                     .ServerFiltering(true);
@@ -244,7 +244,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetCategories", "University")
+                    read.Action("GetCategories", "University", new { area = "" })
                         .Data("filterCategories");
                 })
                     .ServerFiltering(true);
@@ -283,7 +283,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetPapers", "University")
+                    read.Action("GetPapers", "University", new { area = "" })
                         .Data("filterPapers");
                 })
                     .ServerFiltering(true);

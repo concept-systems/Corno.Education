@@ -56,6 +56,7 @@ public class CoreContext : DbContext
     public DbSet<Tbl_STUDENT_PAP_MARKS> Tbl_STUDENT_PAP_MARKS { get; set; }
     public DbSet<Tbl_STUDENT_SUBJECT> Tbl_STUDENT_SUBJECT { get; set; }
     public DbSet<Tbl_STUDENT_YR_CHNG> Tbl_STUDENT_YR_CHNG { get; set; }
+    public DbSet<Tbl_STUDENT_DEBARRED> Tbl_STUDENT_DEBARRED { get; set; }
     public DbSet<Tbl_SUB_CATPAP_MSTR> Tbl_SUB_CATPAP_MSTR { get; set; }
     public DbSet<Tbl_SUBJECT_CAT_MSTR> Tbl_SUBJECT_CAT_MSTR { get; set; }
     public DbSet<Tbl_SUBJECT_MSTR> Tbl_SUBJECT_MSTR { get; set; }
@@ -101,6 +102,7 @@ public class CoreContext : DbContext
         modelBuilder.Configurations.Add(new Tbl_STUDENT_PAP_MARKSMap());
         modelBuilder.Configurations.Add(new Tbl_STUDENT_SUBJECTMap());
         modelBuilder.Configurations.Add(new Tbl_STUDENT_YR_CHNGMap());
+        modelBuilder.Configurations.Add(new Tbl_STUDENT_DEBARREDMap());
         modelBuilder.Configurations.Add(new Tbl_SUB_CATPAP_MSTRMap());
         modelBuilder.Configurations.Add(new Tbl_SUBJECT_CAT_MSTRMap());
         modelBuilder.Configurations.Add(new Tbl_SUBJECT_MSTRMap());

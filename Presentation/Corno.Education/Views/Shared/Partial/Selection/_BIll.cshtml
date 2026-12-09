@@ -27,7 +27,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetAppointmentStaffs", "Corno").Data("filterStaffs");
+                    read.Action("GetAppointmentStaffs", "Corno", new { area = "" }).Data("filterStaffs");
                 }).ServerFiltering(true);
             })
             .Enable(false)

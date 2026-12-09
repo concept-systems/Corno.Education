@@ -676,19 +676,14 @@ public class UniversityController : BaseController
 
     public List<MasterViewModel> GetQuestionTypeModels()
     {
-        var questionTypes = new List<MasterViewModel>
-        {
-            new() {Id = (int)QuestionType.LongAnswer, Name = QuestionType.LongAnswer.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.ShortAnswer, Name = QuestionType.ShortAnswer.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.ShortNotes, Name = QuestionType.ShortNotes.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.Mcq, Name = QuestionType.Mcq.ToString().ToUpper()},
-            new() {Id = (int)QuestionType.FillInTheBlanks, Name = QuestionType.FillInTheBlanks.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.StateTrueOrFalse, Name = QuestionType.StateTrueOrFalse.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.MatchThePair, Name = QuestionType.MatchThePair.ToString().SplitPascalCase()},
-            new() {Id = (int)QuestionType.CriticalAppreciation, Name = QuestionType.CriticalAppreciation.ToString().SplitPascalCase()},
-        };
-
-        return questionTypes;
+        return Enum.GetValues(typeof(QuestionType))
+            .Cast<QuestionType>()
+            .Select(q => new MasterViewModel
+            {
+                Id = (int)q,
+                Name = q == QuestionType.Mcq ? q.ToString().ToUpper() : q.ToString().SplitPascalCase()
+            })
+            .ToList();
     }
 
     protected string GetTransactionId()

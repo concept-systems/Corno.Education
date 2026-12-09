@@ -25,9 +25,8 @@ public static class AreaRouteHelper
     {
         var route = new Route(url, new MvcRouteHandler())
         {
-            DataTokens = new RouteValueDictionary(new {namespaces = new[] {rootNamespace + ".Controllers"}}),
-            Defaults =
-                new RouteValueDictionary(new {area = "root", action = "Login", controller = "Account", id = ""})
+            DataTokens = new RouteValueDictionary(new {namespaces = new[] {"Corno.Education.Controllers"}}),
+            Defaults = new RouteValueDictionary(defaults)
         };
         routes.Add(route);
     }

@@ -27,6 +27,7 @@ public interface ICoreService : IBaseCoreService
     IGenericRepositoryCore<Tbl_STUDENT_CAT_MARKS> Tbl_STUDENT_CAT_MARKS_Repository { get; }
     IGenericRepositoryCore<Tbl_STUDENT_PAP_MARKS> Tbl_STUDENT_PAP_MARKS_Repository { get; }
     IGenericRepositoryCore<Tbl_STUDENT_COURSE> Tbl_STUDENT_COURSE_Repository { get; }
+    IGenericRepositoryCore<Tbl_STUDENT_DEBARRED> Tbl_STUDENT_DEBARRED_Repository { get; }
     IGenericRepositoryCore<Tbl_COPART_SYLLABUS> Tbl_COPART_SYLLABUS_Repository { get; }
     IGenericRepositoryCore<Tbl_COPART_SYLLABUS_TRX> Tbl_COPART_SYLLABUS_TRX_Repository { get; }
     IGenericRepositoryCore<Tbl_COURSE_CLASS_MSTR> Tbl_COURSE_CLASS_MSTR_Repository { get; }

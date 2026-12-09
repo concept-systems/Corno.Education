@@ -8,7 +8,7 @@ public interface IRichEditDocumentService : IBaseService
 {
     #region -- Methods --
 
-    RichEditDocumentServer CreateWordFile(Paper paper);
+    RichEditDocumentServer CreateWordFile(Paper paper, bool includeModelAnswers = false, bool compactSpacing = false);
     string ConvertByteArrayToHtml(PaperDetail paperDetail, bool bForeDocumentBytes = false);
     byte[] ConvertHtmlToByteArray(string htmlContent);
     string ConvertByteArrayToPlainText(byte[] bytes);

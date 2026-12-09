@@ -126,7 +126,7 @@ Attaching Cheque No._________________ for Rs. _____________________ (For RTGS dr
   <data name="pictureBox1.Value" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAApgAAAKDCAYAAAC+IHqRAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vwAADr8BOAVTJAAAw5NJREFUeF7tvTuOJUm2nX0pkAMgqP1iAQSBC1ChwhkUwClwBCVQodIApVZLYwt3
+        vgAADr4B6kKxwAAAw5NJREFUeF7tvTuOJUm2nX0pkAMgqP1iAQSBC1ChwhkUwClwBCVQodIApVZLYwt3
         Ciy0TuoXKJkAJ1AzoMj3q3+s6ruqv1y5zdzPI+J4RK4PcBw/5mbb9svMd3hkevzVn0oppZRSSnkif5UN
         pZRSSimlPMLpAvOv/up011JKKaWU8g1zumpsgVlKKaWUUs5wumpsgblGvvnhhx+y+Ve+++67P33//ffZ
         XEoppZTyabmpalQhxUPF0ytQMUc9fvnll+zyGz///PPpvrfAorIFZimllFLKXzhdYPoJ5qsLJheM+hS7
@@ -967,7 +967,7 @@ Attaching Cheque No._________________ for Rs. _____________________ (For RTGS dr
   <data name="pictureBox2.Value" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAAD0AAABACAIAAAAmvOihAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        wAAADsEBc824SAAAEVtJREFUaEPteiuz5Tiydf2MSwceaGhqaCgoKiiYMGnChAmTCgoKigoKGpoKGhr6
+        vwAADsABkKI2HQAAEVtJREFUaEPteiuz5Tiydf2MSwceaGhqaCgoKiiYMGnChAmTCgoKigoKGpoKGhr6
         i5RPd985VdNVPbfvjZiIL0Ox4zz2Yym18rW0vz3/mfbt6x/+Q+zvxX1//cP/mv0tuF+41/Pc9+fj//oG
         /qe4x3kevddaaiml5FJSzjofbZWSai3H0a9r/L2n8W/gvp/7Oo5ecspJS05JRYVFWJiIACESAQuyYEqc
         s9Zq+5l7yGMcz21n8vVd/6L9Ndz3fbVac9JaclJhQozRux0hMhMhMkIMnjASRcLI8zH4TRhVqJZU54H0

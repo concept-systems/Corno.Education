@@ -78,14 +78,14 @@
                                 <tr>
                                     <th class="text-center" style="width: 50px">Sr. No.</th>
                                     <th class="text-center">Subject Name</th>
-                                    <th class="text-center" style="width: 210px">From Date</th>
-                                    <th class="text-center" style="width: 210px">To Date</th>
-                                    <th class="text-center" style="width: 210px">End Date</th>
-                                    <th class="text-center" style="width: 130px">Time</th>
-                                    <th class="text-center" style="width: 100px">Available Sets</th>
-                                    <th class="text-center" style="width: 100px">Sets To Be Drawn</th>
-                                    <th class="text-center" style="width: 100px">Used Sets</th>
-                                    <th class="text-center" style="width: 100px">Outward No.</th>
+                                    <th class="text-center" style="width: 210px" data-schedule-col="fromDate">From Date</th>
+                                    <th class="text-center" style="width: 210px" data-schedule-col="toDate">To Date</th>
+                                    <th class="text-center" style="width: 210px" data-schedule-col="endDate">End Date</th>
+                                    <th class="text-center" style="width: 130px" data-schedule-col="time">Time</th>
+                                    <th class="text-center" style="width: 100px" data-schedule-col="availableSets">Available Sets</th>
+                                    <th class="text-center" style="width: 100px" data-schedule-col="setsToBeDrawn">Sets To Be Drawn</th>
+                                    <th class="text-center" style="width: 100px" data-schedule-col="usedSets">Used Sets</th>
+                                    <th class="text-center" style="width: 100px" data-schedule-col="outwardNo">Outward No.</th>
                                 </tr>
                             </thead>
                             <tbody id="tBody">
@@ -104,7 +104,7 @@
                                             @Html.Hidden("ScheduleDetails[" + index + "].SubjectName", item.SubjectName)
                                             @item.SubjectName
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="fromDate">
                                             @(Html.Kendo().DatePicker()
                                                     .Name("ScheduleDetails[" + index + "].FromDate")
                                                     .Value(item.FromDate)
@@ -113,7 +113,7 @@
                                                     .ComponentType("modern")
                                                     .HtmlAttributes(new { @class= "text-center w-100"/*style = "width: 100%"*/ }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="toDate">
                                             @(Html.Kendo().DatePicker()
                                                     .Name("ScheduleDetails[" + index + "].ToDate")
                                                     .Value(item.ToDate)
@@ -121,7 +121,7 @@
                                                     .ComponentType("modern")
                                                     .HtmlAttributes(new { @class= "text-center w-100" }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="endDate">
                                             @(Html.Kendo().DatePicker()
                                                     .Name("ScheduleDetails[" + index + "].EndDate")
                                                     .Value(item.EndDate)
@@ -129,7 +129,7 @@
                                                     .ComponentType("modern")
                                                     .HtmlAttributes(new { @class= "text-center w-100" }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="time">
                                             @(Html.Kendo().TimePicker()
                                                     .Name("ScheduleDetails[" + index + "].Time")
                                                     .Value(item.Time)
@@ -138,7 +138,7 @@
                                                     .Value(item.Time)
                                                     .HtmlAttributes(new { @class= "text-center w-100" }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="availableSets">
                                             @Html.Hidden("ScheduleDetails[" + index + "].AvailableSets", item.AvailableSets)
                                             @item.AvailableSets
                                             @*</td>
@@ -150,7 +150,8 @@
                                                         .Value(item.AvailableSets)
                                                         .HtmlAttributes(new { @class = "text-right w-100" }))
                                                 </td>*@
-                                        <td class="text-center">
+                                        </td>
+                                        <td class="text-center" data-schedule-col="setsToBeDrawn">
                                             @(Html.Kendo().NumericTextBox()
                                                     .Name("ScheduleDetails[" + index + "].SetsToBeDrawn")
                                                     .Format("n0")
@@ -158,7 +159,7 @@
                                                     .Value(item.SetsToBeDrawn)
                                                     .HtmlAttributes(new { @class = "text-right w-100" }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="usedSets">
                                             @(Html.Kendo().NumericTextBox()
                                                     .Name("ScheduleDetails[" + index + "].UsedSets")
                                                     .Format("n0")
@@ -166,7 +167,7 @@
                                                     .Value(item.UsedSets)
                                                     .HtmlAttributes(new { @class = "text-right w-100" }))
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center" data-schedule-col="outwardNo">
                                             @Html.Hidden("ScheduleDetails[" + index + "].OutwardNo", item.OutwardNo)
                                             @item.OutwardNo
                                         </td>
@@ -273,20 +274,31 @@
 
         var multiColumnComboBox = $("#CategoryId").data("kendoMultiColumnComboBox");
         var selectedValue = multiColumnComboBox.value();
+        applyScheduleGridMode(selectedValue);
+
         if (!selectedValue && '@Model.ScheduleDetails.Count' > 0) {
              submitForm("ClearControls", "")
         }
-
-        @*// Target the HTML table by its ID
-        var table = document.getElementById("tblSubjects");
-        if (table) {
-            // Clear all rows except the header
-            var rows = table.getElementsByTagName("tr");
-            for (var i = rows.length - 1; i > 0; i--) {
-                table.deleteRow(i);
-            }
-        }*@
     }
+
+    function applyScheduleGridMode(categoryId) {
+        var isQuestionBankCategory = categoryId == 58 || categoryId == 59;
+        var hiddenCols = isQuestionBankCategory
+            ? ["fromDate", "endDate", "availableSets", "usedSets"]
+            : [];
+
+        $("#tblSubjects [data-schedule-col]").each(function () {
+            var col = $(this).data("schedule-col");
+            $(this).toggle(hiddenCols.indexOf(col) < 0);
+        });
+    }
+
+    $(document).ready(function () {
+        var categoryCombo = $("#CategoryId").data("kendoMultiColumnComboBox");
+        if (categoryCombo) {
+            applyScheduleGridMode(categoryCombo.value());
+        }
+    });
 
 
     function submitForm(action, type) {

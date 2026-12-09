@@ -10,4 +10,5 @@ public enum QuestionType
     StateTrueOrFalse,
     MatchThePair,
     CriticalAppreciation,
+    ExplainTheCulinaryTerms
 }

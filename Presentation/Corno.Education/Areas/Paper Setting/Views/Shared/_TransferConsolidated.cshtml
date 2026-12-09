@@ -33,106 +33,150 @@
     }
 </style>
 
-<div id="transferWindow" style="display:none;">
-    <div class="form-horizontal" style="padding: 20px;">
-        <div class="form-group">
-            <label class="col-sm-4 control-label">Select Type:</label>
-            <div class="col-sm-8" style="padding-right: 0;">
-                <select id="transferType" class="form-control">
-                    <option value="">-- Select Type --</option>
-                    <option value="Appointment">Appointments</option>
-                    <option value="Schedule">Schedules</option>
-                    <option value="Remuneration">Remunerations</option>
-                </select>
-            </div>
-        </div>
-        <div class="form-group">
-            <label class="col-sm-4 control-label">Select Instance:</label>
-            <div class="col-sm-8" style="padding-right: 0;">
-                @(Html.Kendo().ComboBox()
-                    .Name("transferInstanceId")
-                    .HtmlAttributes(new { style = "width:calc(100% + 15px)" })
-                    .Placeholder("Select Instance...")
-                    .Filter(FilterType.Contains)
-                    .DataTextField(ModelConstants.NameWithId)
-                    .DataValueField(ModelConstants.Id)
-                    .AutoBind(false)
-                    .DataSource(dataSource => dataSource
-                        .Read(read => read.Action("GetTransferInstances", "PaperSetting", new { area = "Paper Setting" }))
-                        .ServerFiltering(true)
-                    ))
-            </div>
-        </div>
-        <div class="form-group">
-            <div class="col-sm-12">
-                <div id="transferConfirm" style="display:none; margin-bottom: 15px; padding: 15px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;">
-                    <div style="margin-bottom: 10px; font-weight: bold; color: #856404;">
-                        <i class="fa fa-exclamation-triangle" style="margin-right: 5px;"></i>
-                        <span id="confirmMessage"></span>
-                    </div>
-                    <div class="text-right">
-                        <button type="button" id="btnConfirmYes" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-primary" style="margin-right: 10px;">
-                            <span><i class="fa fa-check"></i></span> Yes
-                        </button>
-                        <button type="button" id="btnConfirmNo" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-secondary">
-                            <span><i class="fa fa-times"></i></span> No
-                        </button>
-                    </div>
+@(Html.Kendo().Window()
+    .Name("transferWindow")
+    .Title("Transfer from Old Instance")
+    .Visible(false)
+    .Modal(true)
+    .Width(600)
+    .Draggable(false)
+    //.Resizable(false)
+    .Actions(actions => actions.Close())
+    .Events(events => events
+        //.Open("onTransferWindowOpen")
+        .Close("onTransferWindowClose"))
+    .Content(@<text>
+        <div class="form-horizontal" style="padding: 20px;">
+            <div class="form-group">
+                <label class="col-sm-4 control-label">Select Type:</label>
+                <div class="col-sm-8" style="padding-right: 0;">
+                    <select id="transferType" class="form-control">
+                        <option value="">-- Select Type --</option>
+                        <option value="Appointment">Appointments</option>
+                        <option value="Schedule">Schedules</option>
+                        <option value="Remuneration">Remunerations</option>
+                    </select>
                 </div>
-                <div id="transferProgress" style="display:none;">
-                    <div class="k-progressbar-wrapper">
-                        <div id="progressBar" class="k-progressbar" style="width: 100%;"></div>
-                    </div>
-                    <div id="progressStatus" style="margin-top: 10px;"></div>
-                    <div id="progressDetails" style="margin-top: 5px;"></div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-4 control-label">Select Instance:</label>
+                <div class="col-sm-8" style="padding-right: 0;">
+                    @(Html.Kendo().ComboBox()
+                        .Name("transferInstanceId")
+                        .HtmlAttributes(new { style = "width:calc(100% + 15px)" })
+                        .Placeholder("Select Instance...")
+                        .Filter(FilterType.Contains)
+                        .DataTextField(ModelConstants.NameWithId)
+                        .DataValueField(ModelConstants.Id)
+                        .AutoBind(false)
+                        .DataSource(dataSource => dataSource
+                            .Read(read => read
+                                .Action("GetTransferInstances", "PaperSetting", new { area = "Paper Setting" })
+                                .Type(HttpVerbs.Get))))
                 </div>
-                <div id="transferMessage" style="display:none; margin-top: 10px; padding: 10px; border-radius: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <div class="col-sm-12">
+                    <div id="transferConfirm" style="display:none; margin-bottom: 15px; padding: 15px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;">
+                        <div style="margin-bottom: 10px; font-weight: bold; color: #856404;">
+                            <i class="fa fa-exclamation-triangle" style="margin-right: 5px;"></i>
+                            <span id="confirmMessage"></span>
+                        </div>
+                        <div class="text-right">
+                            <button type="button" id="btnConfirmYes" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-primary" style="margin-right: 10px;">
+                                <span><i class="fa fa-check"></i></span> Yes
+                            </button>
+                            <button type="button" id="btnConfirmNo" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-secondary">
+                                <span><i class="fa fa-times"></i></span> No
+                            </button>
+                        </div>
+                    </div>
+                    <div id="transferProgress" style="display:none;">
+                        <div class="k-progressbar-wrapper">
+                            <div id="progressBar" class="k-progressbar" style="width: 100%;"></div>
+                        </div>
+                        <div id="progressStatus" style="margin-top: 10px;"></div>
+                        <div id="progressDetails" style="margin-top: 5px;"></div>
+                    </div>
+                    <div id="transferMessage" style="display:none; margin-top: 10px; padding: 10px; border-radius: 4px;"></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-sm-12 text-right">
+                    <button type="button" id="btnTransfer" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-info">
+                        <span><i class="fa fa-exchange"></i></span> Transfer
+                    </button>
+                    <button type="button" id="btnCancelTransfer" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-danger">
+                        <span><i class="fa fa-times"></i></span> Cancel
+                    </button>
+                </div>
             </div>
         </div>
-        <div class="form-group">
-            <div class="col-sm-12 text-right">
-                <button type="button" id="btnTransfer" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-info">
-                    <span><i class="fa fa-exchange"></i></span> Transfer
-                </button>
-                <button type="button" id="btnCancelTransfer" class="k-button k-button-md k-rounded-lg k-button-outline k-button-outline-danger">
-                    <span><i class="fa fa-times"></i></span> Cancel
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
+    </text>))
 
 <script type="text/javascript">
-    var transferWindow;
     var progressBar;
     var transferInProgress = false;
     var progressPollInterval = null;
+    var transferInstancesUrl = '@Url.Action("GetTransferInstances", "PaperSetting", new { area = "Paper Setting" })';
 
-    $(function () {
-        // Initialize Kendo Window
-        transferWindow = $("#transferWindow").kendoWindow({
-            title: "Transfer from Old Instance",
-            modal: true,
-            visible: false,
-            width: "600px",
-            height: "auto",
-            resizable: false,
-            actions: ["Close"],
-            close: function() {
-                if (transferInProgress) {
-                    if (confirm("Transfer is in progress. Do you want to cancel it and close the window?")) {
-                        cancelTransfer();
-                    }
-                    return false;
-                }
-                if (progressPollInterval) {
-                    clearInterval(progressPollInterval);
-                    progressPollInterval = null;
-                }
-                resetTransferUI();
+    function getTransferWindow() {
+        return $("#transferWindow").data("kendoWindow");
+    }
+
+    function getTransferInstanceComboBox() {
+        return $("#transferInstanceId").data("kendoComboBox");
+    }
+
+    function loadTransferInstances() {
+        var instanceComboBox = getTransferInstanceComboBox();
+        if (!instanceComboBox) {
+            return;
+        }
+
+        instanceComboBox.value("");
+        $.ajax({
+            url: transferInstancesUrl,
+            type: "GET",
+            dataType: "json",
+            success: function (data) {
+                var instances = Array.isArray(data) ? data : (data && data.Data ? data.Data : []);
+                instanceComboBox.setDataSource(new kendo.data.DataSource({ data: instances }));
+                instanceComboBox.refresh();
             }
-        }).data("kendoWindow");
+        });
+    }
 
+    function onTransferWindowOpen() {
+        var tryLoad = function (attemptsLeft) {
+            if (getTransferInstanceComboBox()) {
+                loadTransferInstances();
+                return;
+            }
+            if (attemptsLeft > 0) {
+                setTimeout(function () { tryLoad(attemptsLeft - 1); }, 50);
+            }
+        };
+        tryLoad(10);
+    }
+
+    function onTransferWindowClose(e) {
+        if (transferInProgress) {
+            if (!confirm("Transfer is in progress. Do you want to cancel it and close the window?")) {
+                e.preventDefault();
+                return;
+            }
+            cancelTransfer();
+        }
+
+        if (progressPollInterval) {
+            clearInterval(progressPollInterval);
+            progressPollInterval = null;
+        }
+        resetTransferUI();
+    }
+
+    kendo.syncReady(function () {
         progressBar = $("#progressBar").kendoProgressBar({
             min: 0,
             max: 100,
@@ -141,8 +185,6 @@
         }).data("kendoProgressBar");
 
         $(document).on("click", "#btnOpenTransfer", function () {
-            $("#transferInstanceId").data("kendoComboBox").dataSource.read();
-            $("#transferInstanceId").data("kendoComboBox").value("");
             $("#transferType").val("");
             $("#transferProgress").hide();
             $("#transferMessage").hide();
@@ -150,17 +192,21 @@
             progressBar.value(0);
             $("#progressStatus").text("").removeClass("status-success status-error status-info");
             $("#progressDetails").text("").removeClass("details-success details-error");
-            transferWindow.center().open();
+
+            var win = getTransferWindow();
+            if (win) {
+                win.center().open();
+            }
         });
 
-        $("#btnTransfer").on("click", function () {
+        $(document).on("click", "#btnTransfer", function () {
             if (transferInProgress) {
                 return;
             }
 
             var transferType = $("#transferType").val();
-            var instanceComboBox = $("#transferInstanceId").data("kendoComboBox");
-            var selectedInstanceId = instanceComboBox.value();
+            var instanceComboBox = getTransferInstanceComboBox();
+            var selectedInstanceId = instanceComboBox ? instanceComboBox.value() : "";
 
             if (!transferType || transferType === "") {
                 showMessage("Please select a transfer type.", "error");
@@ -189,13 +235,16 @@
             });
         });
 
-        $("#btnCancelTransfer").on("click", function () {
+        $(document).on("click", "#btnCancelTransfer", function () {
             if (transferInProgress) {
                 showConfirm("Transfer is in progress. Are you sure you want to cancel?", function() {
                     cancelTransfer();
                 });
             } else {
-                transferWindow.close();
+                var win = getTransferWindow();
+                if (win) {
+                    win.close();
+                }
                 resetTransferUI();
             }
         });
@@ -216,7 +265,7 @@
 
     function startTransfer(transferType, sourceInstanceId) {
         var token = $('input[name="__RequestVerificationToken"]').val();
-        
+
         if (!token) {
             showMessage("Anti-forgery token not found. Please refresh the page and try again.", "error");
             transferInProgress = false;
@@ -224,19 +273,14 @@
             $("#btnCancelTransfer").prop("disabled", false);
             return;
         }
-        
-        var url = '@Url.Action("TransferData", "PaperSetting", new { area = "Paper Setting" })';
-        console.log("Transfer URL: " + url);
-        console.log("Transfer Type: " + transferType);
-        console.log("Source Instance ID: " + sourceInstanceId);
-        
+
         if (progressPollInterval) {
             clearInterval(progressPollInterval);
             progressPollInterval = null;
         }
-        
+
         $.ajax({
-            url: url,
+            url: '@Url.Action("TransferData", "PaperSetting", new { area = "Paper Setting" })',
             type: 'POST',
             headers: {
                 'RequestVerificationToken': token
@@ -284,7 +328,7 @@
 
     function startProgressPolling(transferType) {
         var progressUrl = '@Url.Action("GetTransferProgress", "PaperSetting", new { area = "Paper Setting" })';
-        
+
         progressPollInterval = setInterval(function() {
             $.ajax({
                 url: progressUrl,
@@ -293,19 +337,19 @@
                 success: function (response) {
                     if (response.success) {
                         progressBar.value(response.percent);
-                        
+
                         var statusText = "Processing... (" + response.processed + " / " + response.total + ")";
                         if (response.currentItem) {
                             statusText += " - " + response.currentItem;
                         }
                         $("#progressStatus").text(statusText).removeClass("status-success status-error").addClass("status-info");
-                        
+
                         $("#progressDetails").html(
                             "Total: " + response.total + "<br/>" +
                             "Transferred: " + response.transferred + "<br/>" +
                             "Skipped: " + response.skipped
                         ).removeClass("details-error").addClass("details-success");
-                        
+
                         if (response.isCompleted) {
                             completeTransfer(response);
                         }
@@ -322,7 +366,7 @@
         clearInterval(progressPollInterval);
         progressPollInterval = null;
         transferInProgress = false;
-        
+
         if (response.hasError) {
             $("#progressStatus").text("Transfer completed with error!").removeClass("status-success status-info").addClass("status-error");
             $("#progressDetails").html(
@@ -340,7 +384,7 @@
                 "Skipped: " + response.skipped
             ).removeClass("details-error").addClass("details-success");
         }
-        
+
         $("#btnTransfer").prop("disabled", false);
         $("#btnCancelTransfer")
             .prop("disabled", false)
@@ -356,7 +400,7 @@
     function showMessage(message, type) {
         var messageDiv = $("#transferMessage");
         messageDiv.removeClass("alert alert-success alert-danger alert-info");
-        
+
         if (type === "success") {
             messageDiv.addClass("alert alert-success");
         } else if (type === "error") {
@@ -364,13 +408,13 @@
         } else {
             messageDiv.addClass("alert alert-info");
         }
-        
+
         messageDiv.text(message).show();
     }
 
     function cancelTransfer() {
         var token = $('input[name="__RequestVerificationToken"]').val();
-        
+
         $.ajax({
             url: '@Url.Action("CancelTransfer", "PaperSetting", new { area = "Paper Setting" })',
             type: 'POST',
@@ -387,7 +431,10 @@
                     progressPollInterval = null;
                 }
                 transferInProgress = false;
-                transferWindow.close();
+                var win = getTransferWindow();
+                if (win) {
+                    win.close();
+                }
                 resetTransferUI();
             }
         });
@@ -397,7 +444,10 @@
         $("#btnTransfer").prop("disabled", false);
         $("#btnCancelTransfer").prop("disabled", false);
         $("#transferType").val("");
-        $("#transferInstanceId").data("kendoComboBox").value("");
+        var instanceComboBox = getTransferInstanceComboBox();
+        if (instanceComboBox) {
+            instanceComboBox.value("");
+        }
         $("#transferProgress").hide();
         $("#transferMessage").hide();
         $("#transferConfirm").hide();

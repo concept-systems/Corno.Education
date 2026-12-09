@@ -42,4 +42,5 @@ public interface IGenericRepository<TEntity> where TEntity : class
 
     void Delete(TEntity entityToDelete);
     void Save();
+    void SetCommandTimeout(int seconds);
 }

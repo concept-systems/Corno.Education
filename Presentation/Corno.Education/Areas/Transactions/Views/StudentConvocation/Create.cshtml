@@ -535,16 +535,16 @@
         document.getElementById("divPostalChargesAbroad").style.display = 'none';
         document.getElementById("divPostalCharges").style.display = 'none';
 
-        // Specific for error case on submit
-        if ('@Model.InPerson' === 'True'){
-            $('#InPerson').click();
-        }
-        else{
+        // Default Carrier is In Person; only switch to By Post when explicitly False (postback)
+        if ('@Model.InPerson' === 'False'){
             $('#InAbsentia').click();
             $('#InIndia').click();
             $('#divPostalChangesIndina').show();
             $('#divPostalChargesAbroad').show();
-            $('#postalCharges').show();
+            $('#PostalCharges').show();
+        }
+        else{
+            $('#InPerson').click();
         }
 
         $('#InPerson').click(function () {

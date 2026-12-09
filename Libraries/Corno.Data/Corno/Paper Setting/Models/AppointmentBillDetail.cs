@@ -22,6 +22,9 @@ public class AppointmentBillDetail : BaseModel
         BasicPay = 0;
         OtherAllowance = 0;
         RemunerationOthers = 0;
+        SchemeOfMarking = 0;
+        ModelAnswers = 0;
+        TotalDistance = 0;
 
         TotalFee = 0;
     }
@@ -72,6 +75,25 @@ public class AppointmentBillDetail : BaseModel
     #endregion
 
     #region -- Public Methods --
+    public void ApplyNumericDefaults()
+    {
+        SetsDrawn ??= 0;
+        CourseFee ??= 0;
+        AllottedFee ??= 0;
+        Ta ??= 0;
+        Da ??= 0;
+        ChairmanAllowance ??= 0;
+        TranslationCharges ??= 0;
+        Travel ??= 0;
+        BasicPay ??= 0;
+        OtherAllowance ??= 0;
+        TotalFee ??= 0;
+        TotalDistance ??= 0;
+        RemunerationOthers ??= 0;
+        SchemeOfMarking ??= 0;
+        ModelAnswers ??= 0;
+    }
+
     public void Copy(AppointmentBillDetail other)
     {
         if (null == other) return;

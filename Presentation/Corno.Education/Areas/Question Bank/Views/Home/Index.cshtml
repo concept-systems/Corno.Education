@@ -1,0 +1,86 @@
+@using Corno.Globals.Constants
+@{
+    var selectedRole = HttpContext.Current.Session[ModelConstants.UserRole] as string;
+}
+
+@{
+    ViewBag.Title = "Home";
+}
+
+<style>
+    .qb-dashboard {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 18px;
+        padding: 10px 0;
+    }
+
+    .qb-card {
+        background: white;
+        border-radius: 10px;
+        padding: 24px 20px;
+        text-align: center;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        text-decoration: none;
+        color: #333;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: block;
+    }
+
+    .qb-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        text-decoration: none;
+        color: #0f4c81;
+    }
+
+    .qb-card i {
+        font-size: 36px;
+        margin-bottom: 12px;
+        color: #2e8bc0;
+        display: block;
+    }
+
+    .qb-card span {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .qb-section-title {
+        color: white;
+        font-size: 15px;
+        font-weight: 600;
+        margin: 24px 0 10px;
+        letter-spacing: 0.5px;
+        opacity: 0.9;
+    }
+
+    .qb-section-title:first-child { margin-top: 0; }
+</style>
+
+@if (User.IsInRole(RoleConstants.QuestionBank) || User.IsInRole(RoleConstants.PaperSettingAdmin))
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_Masters.cshtml")
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_PaperSetting.cshtml")
+}
+
+@if (selectedRole == RoleConstants.QuestionBank)
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_QB_Full.cshtml")
+}
+else if (selectedRole == RoleConstants.PaperSetter)
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_QB_PaperSetter.cshtml")
+}
+else if (selectedRole == RoleConstants.QuestionSetter)
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_QB_Setter.cshtml")
+}
+else if (selectedRole == RoleConstants.QuestionChecker)
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_QB_Checker.cshtml")
+}
+else if (selectedRole == RoleConstants.QuestionModerator)
+{
+    @Html.Partial("~/Areas/Question Bank/Views/Shared/Partial/Dashboard/_Dashboard_QB_Moderator.cshtml")
+}

@@ -274,6 +274,7 @@ namespace Corno.Reports.Time_Table
             this.textBox10.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(2D);
             this.textBox10.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox10.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox10.Style.Visible = false;
             this.textBox10.Value = "= Corno.Reports.Time_Table.ScheduleCAPRpt.GetDateString(Fields.ExamStartDate, -5)" +
     "";
             // 
@@ -291,6 +292,7 @@ namespace Corno.Reports.Time_Table
             this.textBox38.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(5D);
             this.textBox38.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox38.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox38.Style.Visible = false;
             this.textBox38.Value = "Last date for\r\nfilling and accepting the Exam. Forms at the centre with super lat" +
     "e fee of Rs.1500/-\r\n(For Each\r\nExamination)\r\n";
             // 
@@ -308,6 +310,7 @@ namespace Corno.Reports.Time_Table
             this.textBox2.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(5D);
             this.textBox2.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox2.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox2.Style.Visible = false;
             this.textBox2.StyleName = "";
             this.textBox2.Value = "Last date for filling and accepting the Exam. Forms at the centre without late fe" +
     "e";
@@ -362,6 +365,7 @@ namespace Corno.Reports.Time_Table
             this.textBox3.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(2D);
             this.textBox3.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox3.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox3.Style.Visible = false;
             this.textBox3.Value = "= Corno.Reports.Time_Table.ScheduleCAPRpt.GetDateString(Fields.ExamStartDate, -21" +
     ")";
             // 
@@ -471,6 +475,7 @@ namespace Corno.Reports.Time_Table
             this.textBox36.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(5D);
             this.textBox36.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox36.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox36.Style.Visible = false;
             this.textBox36.StyleName = "";
             this.textBox36.Value = "Last date for filling and accepting the Exam. Forms at the centre with late fee o" +
     "f Rs.500/-\r\n(For Each\r\nExamination)\r\n";
@@ -487,6 +492,7 @@ namespace Corno.Reports.Time_Table
             this.textBox37.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(2D);
             this.textBox37.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox37.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
+            this.textBox37.Style.Visible = false;
             this.textBox37.StyleName = "";
             this.textBox37.Value = "= Corno.Reports.Time_Table.ScheduleCAPRpt.GetDateString(Fields.ExamStartDate, -11" +
     ")";

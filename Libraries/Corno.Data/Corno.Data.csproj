@@ -236,6 +236,8 @@
     <Compile Include="Core\Mapping\TBL_STUDENT_REVAL_CHILDMap.cs" />
     <Compile Include="Core\Mapping\Tbl_STUDENT_SUBJECTMap.cs" />
     <Compile Include="Core\Mapping\Tbl_STUDENT_YR_CHNGMap.cs" />
+    <Compile Include="Core\Mapping\Tbl_STUDENT_DEBARREDMap.cs" />
+    <Compile Include="Core\Tbl_STUDENT_DEBARRED.cs" />
     <Compile Include="Core\Mapping\Tbl_SUBJECT_CAT_MSTRMap.cs" />
     <Compile Include="Core\Mapping\Tbl_SUBJECT_MSTRMap.cs" />
     <Compile Include="Core\Mapping\Tbl_SUB_CATPAP_MSTRMap.cs" />
@@ -319,6 +321,7 @@
     <Compile Include="Corno\Online Education\FeeInfo.cs" />
     <Compile Include="Corno\Online Education\OnlineStudent.cs" />
     <Compile Include="Corno\Paper Setting\Dtos\EvaluationDto.cs" />
+    <Compile Include="Corno\Paper Setting\Dtos\InstanceTransferProgress.cs" />
     <Compile Include="Corno\Paper Setting\Models\Schedule.cs" />
     <Compile Include="Corno\Paper Setting\Models\ScheduleDetail.cs" />
     <Compile Include="Corno\Question Bank\Dtos\EmailSmsDto.cs" />
@@ -339,6 +342,7 @@
     <Compile Include="Corno\Question Bank\Models\Paper.cs" />
     <Compile Include="Corno\Paper Setting\Models\Remuneration.cs" />
     <Compile Include="Corno\Paper Setting\Models\RemunerationDetail.cs" />
+    <Compile Include="Corno\Question Bank\Models\QuestionLog.cs" />
     <Compile Include="Corno\Question Bank\Models\Structure.cs" />
     <Compile Include="Corno\Question Bank\Models\PaperDetail.cs" />
     <Compile Include="Corno\Question Bank\Models\StructureDetail.cs" />
@@ -392,6 +396,10 @@
     <Compile Include="Corno\AnswersheetSubject.cs" />
     <Compile Include="Corno\Complaint.cs" />
     <Compile Include="Corno\Convocation.cs" />
+    <Compile Include="Corno\Certificates\Certificate.cs" />
+    <Compile Include="Corno\Certificates\CertificateSubjectDetail.cs" />
+    <Compile Include="Corno\Certificates\CertificateFee.cs" />
+    <Compile Include="Corno\Certificates\CertificatePayment.cs" />
     <Compile Include="Corno\EnvironmentStudy.cs" />
     <Compile Include="Corno\Exam.cs" />
     <Compile Include="Corno\ExamSubject.cs" />

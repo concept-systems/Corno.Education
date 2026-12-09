@@ -20,6 +20,8 @@ using Corno.Services.Corno.Paper_Setting;
 using Corno.Services.Corno.Paper_Setting.Interfaces;
 using Corno.Services.Corno.Question_Bank;
 using Corno.Services.Corno.Question_Bank.Interfaces;
+using Corno.Services.Certificates;
+using Corno.Services.Certificates.Interfaces;
 using Corno.Services.Email;
 using Corno.Services.Email.Interfaces;
 using Corno.Services.File;
@@ -112,7 +114,7 @@ public static class Bootstrapper
         container.RegisterType(typeof(IDocumentService), typeof(DocumentService));
         container.RegisterType(typeof(IRichEditDocumentService), typeof(RichEditDocumentService));
         container.RegisterType(typeof(ITelerikDocumentService), typeof(TelerikDocumentService));
-        container.RegisterType(typeof(IPaperPreviewService), typeof(PaperPreviewService));
+        container.RegisterType(typeof(ITelerikPaperPreviewService), typeof(TelerikPaperPreviewService));
 
         // Question Bank V2
         /*container.RegisterType(typeof(QuestionEncryptionService), typeof(QuestionEncryptionService));
@@ -138,6 +140,14 @@ public static class Bootstrapper
 
         // EaseBuzz payment gateway
         container.RegisterType(typeof(IEaseBuzzService), typeof(EaseBuzzService));
+
+        // Certificates
+        container.RegisterType(typeof(ICertificateService), typeof(CertificateService));
+        container.RegisterType(typeof(ICertificateFeeService), typeof(CertificateFeeService));
+        container.RegisterType(typeof(ICertificateLookupService), typeof(CertificateLookupService));
+        container.RegisterType(typeof(ICertificateSmsService), typeof(CertificateSmsService));
+        container.RegisterType(typeof(ICertificateReportService), typeof(CertificateReportService));
+        container.RegisterType(typeof(ICertificateDebarredService), typeof(CertificateDebarredService));
 
         // Telerik
         container.RegisterType(typeof(IDirectoryBrowser), typeof(DirectoryBrowser));

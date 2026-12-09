@@ -61,6 +61,9 @@ public class LoginViewModel
     [Display(Name = "Remember me?")]
     public bool RememberMe { get; set; }
 
+    [Display(Name = "Role")]
+    public string SelectedRole { get; set; }
+
     public virtual ICollection<MasterViewModel> Instances { get; set; }
 }
 

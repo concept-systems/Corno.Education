@@ -28,7 +28,7 @@
                     columns.Add().Field(ModelConstants.Name).Width("600px");
                 })
                 .DataSource(dataSource => dataSource
-                    .Read(read => read.Action("GetColleges", "University"))
+                    .Read(read => read.Action("GetColleges", "University", new { area = "" }))
                 ))
     </div>
 </div>
@@ -54,7 +54,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetCentersByCollege", "University").Data("filterCentre");
+                    read.Action("GetCentersByCollege", "University", new { area = "" }).Data("filterCentre");
                 })
                 .ServerFiltering(true);
             })
@@ -93,7 +93,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetCourseTypesByCollege", "University").Data("filterCourseTypes");
+                    read.Action("GetCourseTypesByCollege", "University", new { area = "" }).Data("filterCourseTypes");
                 }).ServerFiltering(true);
             }))
         <script>
@@ -125,7 +125,7 @@
             })
             .DataSource(dataSource =>
             {
-                dataSource.Read(read => {read.Action("GetAllCoursesByCollegeAndCourseType", "University").Data("filterCourses");})
+                dataSource.Read(read => {read.Action("GetAllCoursesByCollegeAndCourseType", "University", new { area = "" }).Data("filterCourses");})
                     .ServerFiltering(true);
             })
             .Enable(false)
@@ -161,7 +161,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetCoursePartsByCourse", "University").Data("filterCourseParts");
+                    read.Action("GetCoursePartsByCourse", "University", new { area = "" }).Data("filterCourseParts");
                 })
                     .ServerFiltering(true);
             })

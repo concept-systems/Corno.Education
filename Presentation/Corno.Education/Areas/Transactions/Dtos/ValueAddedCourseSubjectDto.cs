@@ -10,5 +10,6 @@ public class ValueAddedCourseSubjectDto
     public double MaximumCredits { get; set; }
     public DateTime? CompletedDate { get; set; }
     public bool IsCompleted { get; set; }
+    public string GradeObtained { get; set; }
 }
 

@@ -1,0 +1,18 @@
+<p class="qb-section-title"><i class="fa fa-question-circle"></i> Question Bank</p>
+<div class="qb-dashboard">
+    <a href="@Url.Action("Create", new { area = "Question Bank", controller = "Structure" })" class="qb-card">
+        <i class="fa fa-newspaper-o"></i><span>Structure</span>
+    </a>
+    <a href="@Url.Action("Index", new { area = "Question Bank", controller = "Question" })" class="qb-card">
+        <i class="fa fa-question-circle"></i><span>Questions</span>
+    </a>
+    <a href="@Url.Action("Create", new { area = "Question Bank", controller = "QuestionAppointment" })" class="qb-card">
+        <i class="fa fa-check-square-o"></i><span>Appointments</span>
+    </a>
+    <a href="@Url.Action("Index", new { area = "Question Bank", controller = "ManualPaper" })" class="qb-card">
+        <i class="fa fa-file-o"></i><span>Manual Paper</span>
+    </a>
+    <a href="@Url.Action("Index", new { area = "Question Bank", controller = "MathTypePaper" })" class="qb-card">
+        <i class="fa fa-superscript"></i><span>Math Type Paper</span>
+    </a>
+</div>

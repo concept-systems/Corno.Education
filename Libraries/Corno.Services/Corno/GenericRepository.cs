@@ -331,6 +331,11 @@ public class GenericRepository<TEntity> : IGenericRepository<TEntity>
         _dbSet.RemoveRange(entities);
     }
 
+    public void SetCommandTimeout(int seconds)
+    {
+        _dbContext.Database.CommandTimeout = seconds;
+    }
+
     public virtual void Save()
     {
         try

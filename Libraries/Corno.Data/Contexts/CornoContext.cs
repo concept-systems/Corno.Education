@@ -10,6 +10,7 @@ using Corno.Data.Corno.Masters;
 using Corno.Data.Corno.Online_Education;
 using Corno.Data.Corno.Paper_Setting.Models;
 using Corno.Data.Corno.Question_Bank.Models;
+using Corno.Data.Corno.Certificates;
 using Corno.Data.Payment;
 
 namespace Corno.Data.Contexts;
@@ -48,6 +49,11 @@ public class CornoContext : IdentityDbContext<ApplicationUser>
     public DbSet<RevalutionSubject> RevalutionSubjects { get; set; }
     //public DbSet<ExamSchedule> ExamSchedules { get; set; }
     public DbSet<ExamSubject> ExamSubjects { get; set; }
+
+    public DbSet<Certificate> Certificates { get; set; }
+    public DbSet<CertificateSubjectDetail> CertificateSubjectDetails { get; set; }
+    public DbSet<CertificateFee> CertificateFees { get; set; }
+    public DbSet<CertificatePayment> CertificatePayments { get; set; }
     #endregion
 
     #region -- Mappings --
@@ -120,6 +126,7 @@ public class CornoContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<Structure>().ToTable(nameof(Structure));
         modelBuilder.Entity<StructureDetail>().ToTable(nameof(StructureDetail));
         modelBuilder.Entity<Question>().ToTable(nameof(Question));
+        modelBuilder.Entity<QuestionLog>().ToTable(nameof(QuestionLog));
         modelBuilder.Entity<QuestionAppointment>()
             .ToTable(nameof(QuestionAppointment))
             .HasMany(q => q.QuestionAppointmentDetails);
@@ -137,6 +144,25 @@ public class CornoContext : IdentityDbContext<ApplicationUser>
         // Online Education
         modelBuilder.Entity<OnlineStudent>().ToTable(nameof(OnlineStudent));
         modelBuilder.Entity<College45OptionalSubject>().ToTable(nameof(College45OptionalSubject));
+
+        // Certificates
+        modelBuilder.Entity<Certificate>()
+            .ToTable(nameof(Certificate))
+            .HasMany(c => c.CertificateSubjectDetails)
+            .WithRequired(d => d.Certificate)
+            .HasForeignKey(d => d.CertificateId);
+
+        modelBuilder.Entity<CertificateSubjectDetail>()
+            .ToTable(nameof(CertificateSubjectDetail));
+
+        modelBuilder.Entity<CertificateFee>()
+            .ToTable(nameof(CertificateFee));
+
+        modelBuilder.Entity<CertificatePayment>()
+            .ToTable(nameof(CertificatePayment))
+            .HasRequired(p => p.Certificate)
+            .WithMany(c => c.CertificatePayments)
+            .HasForeignKey(p => p.CertificateId);
 
         /*// Question Bank V2
         modelBuilder.Entity<QB_QuestionType>().ToTable("QB_QuestionType");

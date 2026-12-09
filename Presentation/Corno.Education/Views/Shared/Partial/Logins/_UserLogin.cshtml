@@ -14,15 +14,10 @@
                     @*<span class="input-group-addon"><i class="fa fa-user"></i></span>
                         <input type="text" class="form-control" id="username" name="username" autocomplete="off" title="" value="" tabindex="1" />*@
                     @(Html.Kendo().TextBoxFor(m => m.UserName)
-                        .Value("umesh")
-                        //.Value("9881997999")
-                        //.Name("username")
                         .HtmlAttributes(new
                         {
-                            //id = "username",
-                            //type = "text",
                             placeholder = "User Name",
-                            //required = "required",
+                            autocomplete = "off",
                             @class = "w-100"
                         }))
                 </div>
@@ -33,13 +28,11 @@
                     @*<span class="input-group-addon"><i class="fa fa-lock"></i></span>
                         <input type="password" class="form-control" name="password" autocompletetype="disable" x-autocompletetype="disable" autocomplete="off" tabindex="2" value="" />*@
                     @(Html.Kendo().TextBoxFor(m => m.Password)
-                        .Value("umesh@321")
-                        //.Value("tsVdQpd&")
                         .Placeholder("Password")
                         .HtmlAttributes(new
                         {
                             type = "password",
-                            //required = "required",
+                            autocomplete = "new-password",
                             @class = "w-100"
                         }))
                 </div>

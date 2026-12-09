@@ -87,7 +87,7 @@ public class ExamService :BaseService, IExamService
                         Num_FK_INST_NO = studentExam.Num_FK_INST_NO,
                         Num_FK_ENTRY_ID = studentExam.Num_PK_ENTRY_ID,
                         Num_FK_COPRT_NO = (short)subject.CoursePartId,
-                        Num_FK_SUB_CD = (short)subject.SubjectCode,
+                        Num_FK_SUB_CD = subject.SubjectCode ?? 0,
                         Chr_DELETE_FLG = "N"
                     };
 

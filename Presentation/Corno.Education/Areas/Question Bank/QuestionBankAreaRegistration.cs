@@ -8,9 +8,12 @@ namespace Corno.Education.Areas.Question_Bank
 
         public override void RegisterArea(AreaRegistrationContext context)
         {
-            context.MapRoute(
-                "Question Bank_default",
-                "Question Bank/{controller}/{action}/{id}",
+            // Clean URL for the login page (no spaces) – used by Startup.Auth LoginPath
+            context.MapRoute("Question_Bank_Login", "QuestionBank/Account/Login",
+                new { controller = "Account", action = "Login" }
+            );
+
+            context.MapRoute("Question Bank_default", "Question Bank/{controller}/{action}/{id}",
                 new { action = "Index", id = UrlParameter.Optional }
             );
         }

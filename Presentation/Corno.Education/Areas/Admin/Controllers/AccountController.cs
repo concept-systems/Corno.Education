@@ -77,7 +77,7 @@ public class AccountController : Controller
     {
         var coreService = Bootstrapper.Get<ICoreService>();
         var cornoService = Bootstrapper.Get<ICornoService>();
-            
+
         var studentInfoAdr = coreService.Tbl_STUDENT_INFO_ADR_Repository.FirstOrDefault(s =>
                 s.Chr_FK_PRN_NO == viewModel.Prn, p => p);
         if (null == studentInfoAdr)
@@ -88,8 +88,8 @@ public class AccountController : Controller
             s.Chr_PK_PRN_NO == studentInfoAdr.Chr_FK_PRN_NO, p => p);
         var linkDetail = cornoService.LinkDetailRepository.Get(d => d.Prn == studentInfo.Chr_PK_PRN_NO)
             .OrderByDescending(d => d.ModifiedDate).FirstOrDefault();
-        var link = cornoService.LinkRepository.Get(p => p.Id == linkDetail.LinkId, 
-            p => new {p.InstanceId}).FirstOrDefault();
+        var link = cornoService.LinkRepository.Get(p => p.Id == linkDetail.LinkId,
+            p => new { p.InstanceId }).FirstOrDefault();
         int instanceId = studentCourse?.Num_FK_INST_NO ?? 0;
         //LogHandler.LogInfo($"Student Course: {studentCourse?.Num_FK_INST_NO ?? 0}");
         if (null != link)
@@ -113,7 +113,7 @@ public class AccountController : Controller
             CourseName = studentCourse?.Num_FK_CO_CD.ToInt() > 0 ? ExamServerHelper.GetCourseName(studentCourse.Num_FK_CO_CD, coreService) : string.Empty,
             CenterId = studentCourse?.Num_FK_DistCenter_ID ?? -1,
             CenterName = studentCourse?.Num_FK_DistCenter_ID.ToInt() > 0 ? ExamServerHelper.GetCourseName(studentCourse.Num_FK_DistCenter_ID, coreService) : string.Empty,
-                
+
             Prn = studentInfoAdr.Chr_FK_PRN_NO,
             StudentName = studentInfo?.Var_ST_NM
         };
@@ -153,10 +153,10 @@ public class AccountController : Controller
 
     private void StoreSession(LoginViewModel viewModel, ApplicationUser user, UserType userType)
     {
-        var sessionData = !string.IsNullOrEmpty(viewModel.Prn) ? 
-            CreateStudentSession(viewModel, user) : 
+        var sessionData = !string.IsNullOrEmpty(viewModel.Prn) ?
+            CreateStudentSession(viewModel, user) :
             CreateOtherSession(viewModel, user);
-            
+
         sessionData.UserType = userType;
         Session[user?.UserName] = sessionData;
         Session[ModelConstants.User] = user;
@@ -178,6 +178,8 @@ public class AccountController : Controller
         HttpContext.Session.Remove(ModelConstants.InstanceId);
         HttpContext.Session.Remove(ModelConstants.InstanceName);
         HttpContext.Session.Remove(ModelConstants.Password);
+
+        HttpContext.Session.RemoveAll();
     }
 
     public ApplicationUser GetOrCreateUser(LoginViewModel loginViewModel)
@@ -238,6 +240,29 @@ public class AccountController : Controller
         return list;
     }
 
+    /*//
+    // GET: /Account/Login
+    [AllowAnonymous]
+    public ActionResult Login(string returnUrl)
+    {
+        var viewModel = new LoginViewModel();
+        var instanceService = Bootstrapper.Get<IInstanceService>();
+
+        if (null != instanceService)
+        {
+            viewModel.Instances = GetCachedInstancesForLogin(instanceService);
+            viewModel.UserName = "";
+            viewModel.Password = "";
+        }
+
+        /*if (!string.IsNullOrEmpty(error))
+            ModelState.AddModelError("Error", error);#1#
+
+        ViewBag.ReturnUrl = returnUrl;
+
+        return View("~/Areas/Admin/Views/Account/Login.cshtml", viewModel);
+    }*/
+
     //
     // GET: /Account/Login
     [AllowAnonymous]
@@ -254,11 +279,11 @@ public class AccountController : Controller
             viewModel.Password = "";
         }
 
-        if(!string.IsNullOrEmpty(error))
+        if (!string.IsNullOrEmpty(error))
             ModelState.AddModelError("Error", error);
 
         ViewBag.ReturnUrl = returnUrl;
-                
+
         return View("~/Areas/Admin/Views/Account/Login.cshtml", viewModel);
     }
 
@@ -290,8 +315,9 @@ public class AccountController : Controller
             StoreSession(viewModel, user, userType);
 
             // this one if customer wants to remember password: model.RememberMe);
-            return RedirectToLocal(returnUrl);
-            //return RedirectToAction("Index", "Home");
+            /*if (null != returnUrl)
+                return RedirectToLocal(returnUrl);*/
+            return RedirectToAction("Index", "Home", new { area = "" });
         }
         catch (Exception exception)
         {
@@ -338,7 +364,7 @@ public class AccountController : Controller
 
         await Task.Delay(0);
 
-        return RedirectToAction("Login", new {prn = loginViewModel.Prn, error = ViewBag.Error});
+        return RedirectToAction("Login", new { prn = loginViewModel.Prn, error = ViewBag.Error });
 
         //TempData["Success"] = "Otp is sent to your registered mobile no.";
         //return View("Login", loginViewModel);
@@ -1003,12 +1029,18 @@ public class AccountController : Controller
 
     private ActionResult RedirectToLocal(string returnUrl)
     {
-        if (Url.IsLocalUrl(returnUrl))
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
         {
+            if (string.Equals(returnUrl, "/Admin", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(returnUrl, "/Admin/", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction("Index", "Home", new { area = "Admin" });
+            }
+
             return Redirect(returnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Account", new { area = "Admin" });
     }
 
     private class ChallengeResult : HttpUnauthorizedResult

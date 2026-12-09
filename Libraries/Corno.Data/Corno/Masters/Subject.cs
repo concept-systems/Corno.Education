@@ -68,14 +68,14 @@ public class Subject : MasterModel
         foreach (var detail in SubjectInstructionDetails)
         {
             var newDetail = newSubject.SubjectInstructionDetails.FirstOrDefault(d =>
-                d.Description.Equals(detail.Description));
+                d.Id == detail.Id);
             detail.Copy(newDetail);
         }
         // Add new entries
         var newInstructionDetails = newSubject.SubjectInstructionDetails.Where(d => d.Id <= 0).ToList();
         SubjectInstructionDetails.AddRange(newInstructionDetails);
         // Remove items from list1 that are not in list2
-        SubjectInstructionDetails.RemoveAll(x => newSubject.SubjectInstructionDetails.All(y => !y.Description.Equals(x.Description)));
+        SubjectInstructionDetails.RemoveAll(x => newSubject.SubjectInstructionDetails.All(y => y.Id != x.Id));
 
         // ** Sections **
         foreach (var detail in SubjectSectionDetails)

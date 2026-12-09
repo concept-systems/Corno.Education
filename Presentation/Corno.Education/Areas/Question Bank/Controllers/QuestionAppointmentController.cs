@@ -27,9 +27,9 @@ public class QuestionAppointmentController : CornoController
         TypeAdapterConfig<QuestionAppointmentDto, QuestionAppointment>
             .NewConfig()
             .Map(dest => dest.QuestionAppointmentDetails,
-                src => src.QuestionAppointmentDetailDtos.Adapt<List<QuestionAppointmentDetail>>())
-            .Map(dest => dest.QuestionAppointmentTypeDetails,
-            src => src.QuestionAppointmentTypeDetailDtos.Adapt<List<QuestionAppointmentTypeDetail>>());
+                src => src.QuestionAppointmentDetailDtos.Adapt<List<QuestionAppointmentDetail>>());
+            /*.Map(dest => dest.QuestionAppointmentTypeDetails,
+            src => src.QuestionAppointmentTypeDetailDtos.Adapt<List<QuestionAppointmentTypeDetail>>());*/
         TypeAdapterConfig<QuestionAppointment, QuestionAppointmentDto>
             .NewConfig()
             .Map(dest => dest.QuestionAppointmentDetailDtos,
@@ -109,19 +109,32 @@ public class QuestionAppointmentController : CornoController
 
                 if (!structures.Any())
                     throw new Exception($"No structure found for subjectId: {dto.SubjectId}");
+                var staffIds = appointment.QuestionAppointmentDetails
+                    .Select(d => d.StaffId)
+                    .Where(id => id.HasValue)
+                    .Distinct()
+                    .ToList();
+
+                if (!staffIds.Any())
+                    staffIds.Add(null);
+
                 foreach (var structure in structures)
                 {
                     var groups = structure.StructureDetails.GroupBy(p => p.QuestionTypeId);
                     foreach (var group in groups)
                     {
-                        // Add question appointment type detail
-                        appointment.QuestionAppointmentTypeDetails.Add(
-                            new QuestionAppointmentTypeDetail
-                            {
-                                PaperCategoryId = structure.PaperCategoryId,
-                                QuestionTypeId = group.FirstOrDefault()?.QuestionTypeId,
-                                QuestionCount = group.Sum(d => d.NofOptions) * appointment.SetsToBeDrawn,
-                            });
+                        foreach (var staffId in staffIds)
+                        {
+                            // Add question appointment type detail
+                            appointment.QuestionAppointmentTypeDetails.Add(
+                                new QuestionAppointmentTypeDetail
+                                {
+                                    PaperCategoryId = structure.PaperCategoryId,
+                                    QuestionTypeId = group.FirstOrDefault()?.QuestionTypeId,
+                                    StaffId = staffId,
+                                    QuestionCount = group.Sum(d => d.NofOptions) * appointment.SetsToBeDrawn,
+                                });
+                        }
                     }
                 }
                 _appointmentService.AddAndSave(appointment);

@@ -1,0 +1,35 @@
+@model Corno.Education.Areas.Certificates.Dtos.CertificateFormDto
+@using Corno.Education.Areas.Certificates.Config
+@{
+    ViewBag.Title = CertificateTypeHelper.GetDisplayName((CertificateType)Model.CertificateTypeId);
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>@ViewBag.Title — Payment</h2>
+
+<div class="panel panel-default">
+    <div class="panel-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>PRN:</strong> @Model.PrnNo</p>
+                <p><strong>Name:</strong> @Model.StudentName</p>
+                <p><strong>Fee:</strong> Rs. @(Model.FeeAmount.HasValue ? Model.FeeAmount.Value.ToString("F0") : "-")</p>
+                <p><strong>Status:</strong> @(Model.IsPaid ? "Paid" : "Pending")</p>
+            </div>
+        </div>
+
+        @if (!Model.IsPaid && Model.Id > 0)
+        {
+            using (Html.BeginForm("Pay", "StudentCertificate", new { area = "Certificates" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="certificateId" value="@Model.Id" />
+                <button type="submit" class="btn btn-success btn-lg"><i class="fa fa-credit-card"></i> Pay Now</button>
+            }
+        }
+        else if (Model.IsPaid)
+        {
+            <div class="alert alert-success">Payment completed. This link is no longer available in your menu.</div>
+        }
+    </div>
+</div>

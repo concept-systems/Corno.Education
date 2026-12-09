@@ -77,6 +77,7 @@ public static class ReportName
     public const string RemunerationPaidExaminerWise = "RemunerationPaidExaminerWise";
     public const string NonAttendanceLetter = "NonAttendanceLetter";
     public const string UnattendedExaminers = "UnattendedExaminers";
+    public const string ExaminerList = "ExaminerList";
     public const string AppointmentEvaluation = "AppointmentEvaluation";
 
     public const string Schedule = "Schedule";
@@ -86,4 +87,19 @@ public static class ReportName
     // Transactions
     public const string AdditionalCreditsRpt = "AdditionalCreditsRpt";
     public const string ValueAddedCourseRpt = "ValueAddedCourseRpt";
+
+    // Certificates
+    public const string VerificationCertificateRpt = "VerificationCertificateRpt";
+    public const string ProvisionalCertificateRpt = "ProvisionalCertificateRpt";
+    public const string LanguageCertificateRpt = "LanguageCertificateRpt";
+    public const string BacklogCertificateRpt = "BacklogCertificateRpt";
+    public const string ConversionCertificateRpt = "ConversionCertificateRpt";
+    public const string FirstAttemptCertificateRpt = "FirstAttemptCertificateRpt";
+    public const string MalpracticeNoticeRpt = "MalpracticeNoticeRpt";
+    public const string MalpracticeCollegeLetterRpt = "MalpracticeCollegeLetterRpt";
+    public const string MalpracticeMeetingMinutesRpt = "MalpracticeMeetingMinutesRpt";
+    public const string MalpracticePunishmentOrderRpt = "MalpracticePunishmentOrderRpt";
+    public const string MalpracticeSubjectDetailRpt = "MalpracticeSubjectDetailRpt";
+    public const string MalpracticeCommitteeReportRpt = "MalpracticeCommitteeReportRpt";
+    public const string MalpracticePaymentReceiptRpt = "MalpracticePaymentReceiptRpt";
 }

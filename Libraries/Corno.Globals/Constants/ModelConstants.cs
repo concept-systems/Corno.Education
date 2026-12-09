@@ -15,6 +15,7 @@ public static class ModelConstants
 
     public const string User = "User";
     public const string UserId = "UserId";
+    public const string UserRole = "UserRole";
     public const string PrnNo = "PrnNo";
     public const string InstanceId = "InstanceId";
     public const string InstanceName = "InstanceName";

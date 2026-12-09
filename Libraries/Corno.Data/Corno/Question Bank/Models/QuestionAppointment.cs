@@ -55,6 +55,8 @@ public class QuestionAppointment : BaseModel
         {
             var newDetail = newAppointment.QuestionAppointmentTypeDetails.FirstOrDefault(d =>
                 d.Id == detail.Id);
+            if(null == newDetail)
+                continue;
             detail.Copy(newDetail);
         }
 

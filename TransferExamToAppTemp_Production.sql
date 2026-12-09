@@ -4,13 +4,50 @@
 -- Database: BHVEDPSNET (on server 192.168.100.50)
 -- Source Database: Corno.Bharati.OnlineExam (on server 192.168.100.146)
 -- Parameters: @InstanceId, @CollegeId, @CoursePartId
--- 
--- NOTE: This procedure requires a Linked Server to be configured
---       from 192.168.100.50 to 192.168.100.146
---       Linked Server Name: [192.168.100.146] or configure with a friendly name
+--
+-- Behavior:
+--   1) Stages Paid Exam + ExamSubject locally (2 remote pulls only)
+--   2) Inserts missing Tbl_APP_TEMP
+--   3) Backfills missing Tbl_APP_TEMP_SUB for newly inserted and existing App_Temp
+--      (per SubjectCode / Num_FK_SUB_CD — inserts only codes not already present)
+--
+-- NOTE: Requires Linked Server from 192.168.100.50 to 192.168.100.146
+-- NOTE: Num_FK_SUB_CD must be INT (SubjectCode can exceed SMALLINT max 32767).
+--       Run the ALTER block below once on BHVEDPSNET before creating/running this SP.
 -- =============================================
 
 USE [BHVEDPSNET]
+GO
+
+-- =============================================
+-- ONE-TIME: widen Num_FK_SUB_CD from SMALLINT to INT (allows SubjectCode > 32767)
+-- =============================================
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns c
+    INNER JOIN sys.types t ON c.user_type_id = t.user_type_id
+    WHERE c.object_id = OBJECT_ID(N'dbo.Tbl_APP_TEMP_SUB')
+      AND c.name = N'Num_FK_SUB_CD'
+      AND t.name = N'smallint'
+)
+BEGIN
+    DECLARE @PkName SYSNAME;
+    SELECT @PkName = kc.name
+    FROM sys.key_constraints kc
+    WHERE kc.parent_object_id = OBJECT_ID(N'dbo.Tbl_APP_TEMP_SUB')
+      AND kc.type = 'PK';
+
+    IF @PkName IS NOT NULL
+        EXEC(N'ALTER TABLE dbo.Tbl_APP_TEMP_SUB DROP CONSTRAINT [' + @PkName + N']');
+
+    ALTER TABLE dbo.Tbl_APP_TEMP_SUB ALTER COLUMN Num_FK_SUB_CD INT NOT NULL;
+
+    IF @PkName IS NOT NULL
+        EXEC(N'ALTER TABLE dbo.Tbl_APP_TEMP_SUB ADD CONSTRAINT [' + @PkName + N'] PRIMARY KEY
+            (Num_FK_ENTRY_ID, Num_FK_INST_NO, Num_FK_COPRT_NO, Num_FK_SUB_CD, Chr_DELETE_FLG)');
+
+    PRINT 'Altered dbo.Tbl_APP_TEMP_SUB.Num_FK_SUB_CD to INT.';
+END
 GO
 
 IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[TransferExamToAppTemp]') AND type in (N'P', N'PC'))
@@ -24,18 +61,19 @@ CREATE PROCEDURE [dbo].[TransferExamToAppTemp]
 AS
 BEGIN
     SET NOCOUNT ON;
-    
+    SET XACT_ABORT ON;
+
     DECLARE @ErrorMessage NVARCHAR(4000);
     DECLARE @ErrorSeverity INT;
     DECLARE @ErrorState INT;
     DECLARE @AppTempCount INT = 0;
     DECLARE @AppTempSubCount INT = 0;
-    DECLARE @LinkedServerName NVARCHAR(128) = '[192.168.100.146]'; -- Change this if you have a different linked server name
-    
-    -- Temporary table to store Exam data with ExamId before inserting
-    DECLARE @TempExamData TABLE (
-        ExamId INT,
-        PrnNo NVARCHAR(50),
+
+    -- Local staging: all Paid exams for the filter (one remote round-trip)
+    IF OBJECT_ID('tempdb..#PaidExams') IS NOT NULL DROP TABLE #PaidExams;
+    CREATE TABLE #PaidExams (
+        ExamId INT NOT NULL PRIMARY KEY,
+        PrnNo NVARCHAR(50) NOT NULL,
         FormNo NVARCHAR(50),
         CoursePartId INT,
         BranchId INT,
@@ -64,33 +102,44 @@ BEGIN
         StatementOfMarksFee45 FLOAT,
         TotalFee45 FLOAT
     );
-    
-    -- Temporary table to store newly inserted App_Temp IDs with PRN (to join back to get ExamId)
+    CREATE NONCLUSTERED INDEX IX_PaidExams_PrnNo ON #PaidExams (PrnNo);
+
+    -- Local staging: subjects for those exams (one remote round-trip)
+    IF OBJECT_ID('tempdb..#ExamSubjects') IS NOT NULL DROP TABLE #ExamSubjects;
+    CREATE TABLE #ExamSubjects (
+        ExamId INT NOT NULL,
+        CoursePartId INT,
+        SubjectCode INT NOT NULL,
+        SubjectType NVARCHAR(100)
+    );
+    CREATE NONCLUSTERED INDEX IX_ExamSubjects_ExamId ON #ExamSubjects (ExamId);
+
+    -- Newly inserted App_Temp IDs
     DECLARE @NewAppTempWithPRN TABLE (
         Num_PK_ENTRY_ID INT,
         PrnNo NVARCHAR(50)
     );
-    
-    -- Temporary table to store App_Temp IDs with ExamId
-    DECLARE @NewAppTemp TABLE (
-        Num_PK_ENTRY_ID INT,
-        ExamId INT
+
+    -- App_Temp <-> Exam mapping used for subject insert
+    DECLARE @AppTempMap TABLE (
+        Num_PK_ENTRY_ID INT NOT NULL,
+        ExamId INT NOT NULL,
+        PRIMARY KEY (Num_PK_ENTRY_ID, ExamId)
     );
-    
+
     BEGIN TRY
-        BEGIN TRANSACTION;
-        
-        -- Step 1: Get Exam data into temp table from remote server
-        -- Using 4-part name: [LinkedServer].[Database].[Schema].[Table]
-        INSERT INTO @TempExamData (
+        -- =========================================================
+        -- Remote pull 1: Paid Exams (filtered on remote side)
+        -- =========================================================
+        INSERT INTO #PaidExams (
             ExamId, PrnNo, FormNo, CoursePartId, BranchId, CentreId, Bundle, AadharNo,
             ExamFee, CapFee, StatementOfMarksFee, LateFee, SuperLateFee, OthersFee,
             CertificateOfPassingFee, DissertationFee, BacklogFee, Total,
             TransactionId, PaidAmount, PaymentDate, CreatedDate, ModifiedDate,
             FeeId, RegularFee45, BackLogFee45, CapFee45, StatementOfMarksFee45, TotalFee45
         )
-        SELECT 
-            e.Id AS ExamId,
+        SELECT
+            e.Id,
             e.PrnNo,
             e.FormNo,
             e.CoursePartId,
@@ -124,18 +173,32 @@ BEGIN
             AND e.CollegeId = @CollegeId
             AND e.CoursePartId = @CoursePartId
             AND e.Status = 'Paid'
-            AND e.PrnNo IS NOT NULL
-            AND NOT EXISTS (
-                SELECT 1 
-                FROM BHVEDPSNET.dbo.Tbl_APP_TEMP at
-                WHERE at.Num_FK_INST_NO = @InstanceId
-                    AND at.Num_FK_COLLEGE_CD = @CollegeId
-                    AND at.Num_FK_COPRT_NO = @CoursePartId
-                    AND at.Chr_APP_PRN_NO = e.PrnNo
-            );
-        
-        -- Step 2: Insert into Tbl_APP_TEMP using temp table data
-        -- Use OUTPUT to capture inserted IDs and PRN
+            AND e.PrnNo IS NOT NULL;
+
+        -- =========================================================
+        -- Remote pull 2: ExamSubjects for those Paid Exams
+        -- =========================================================
+        INSERT INTO #ExamSubjects (ExamId, CoursePartId, SubjectCode, SubjectType)
+        SELECT
+            es.ExamId,
+            es.CoursePartId,
+            es.SubjectCode,
+            es.SubjectType
+        FROM [192.168.100.146].[Corno.Bharati.OnlineExam].[dbo].[ExamSubject] es
+        INNER JOIN [192.168.100.146].[Corno.Bharati.OnlineExam].[dbo].[Exam] e
+            ON e.Id = es.ExamId
+        WHERE e.InstanceId = @InstanceId
+            AND e.CollegeId = @CollegeId
+            AND e.CoursePartId = @CoursePartId
+            AND e.Status = 'Paid'
+            AND es.SubjectCode IS NOT NULL
+            AND es.SubjectCode > 0;
+
+        BEGIN TRANSACTION;
+
+        -- =========================================================
+        -- Insert missing App_Temp (local join only)
+        -- =========================================================
         INSERT INTO Tbl_APP_TEMP (
             Num_FORM_ID,
             Chr_APP_VALID_FLG,
@@ -176,60 +239,84 @@ BEGIN
             Num_StatementFee45,
             Num_TotalFee45
         )
-        OUTPUT 
+        OUTPUT
             INSERTED.Num_PK_ENTRY_ID,
             INSERTED.Chr_APP_PRN_NO
         INTO @NewAppTempWithPRN (Num_PK_ENTRY_ID, PrnNo)
-        SELECT 
-            CAST(ISNULL(ted.FormNo, '0') AS INT) AS Num_FORM_ID,
-            'A' AS Chr_APP_VALID_FLG,
-            'N' AS DELETE_FLG,
-            ted.PrnNo AS Chr_APP_PRN_NO,
-            CAST(ISNULL(ted.CoursePartId, 0) AS SMALLINT) AS Num_FK_COPRT_NO,
-            CAST(@InstanceId AS SMALLINT) AS Num_FK_INST_NO,
-            CAST(ISNULL(ted.BranchId, 0) AS SMALLINT) AS Num_FK_BR_CD,
-            CAST(@CollegeId AS SMALLINT) AS Num_FK_COLLEGE_CD,
-            CAST(0 AS SMALLINT) AS Num_FK_CENTER_CD,
-            CAST(ISNULL(ted.CentreId, 0) AS SMALLINT) AS Num_FK_DistCenter_ID,
-            ISNULL(ted.Bundle, '') AS Chr_BUNDAL_NO,
-            ted.AadharNo AS AadharNo,
-            CAST(0 AS SMALLINT) AS Num_FK_STACTV_CD,
-            CAST(0 AS SMALLINT) AS Num_FK_STUDCAT_CD,
-            SYSTEM_USER AS Var_USR_NM,
-            ISNULL(ted.CreatedDate, GETDATE()) AS Dtm_DTE_CR,
-            ISNULL(ted.ModifiedDate, GETDATE()) AS Dtm_DTE_UP,
-            'N' AS Chr_REPEATER_FLG,
-            'N' AS Chr_IMPROVEMENT_FLG,
-            ISNULL(ted.ExamFee, 0) AS Num_ExamFee,
-            ISNULL(ted.CapFee, 0) AS Num_CAPFee,
-            ISNULL(ted.StatementOfMarksFee, 0) AS Num_StatementFee,
-            ISNULL(ted.LateFee, 0) AS Num_LateFee,
-            ISNULL(ted.SuperLateFee, 0) AS Num_SuperLateFee,
-            ISNULL(ted.OthersFee, 0) AS Num_Fine,
-            ISNULL(ted.CertificateOfPassingFee, 0) AS Num_PassingCertificateFee,
-            ISNULL(ted.DissertationFee, 0) AS Num_DissertationFee,
-            ISNULL(ted.BacklogFee, 0) AS Num_BacklogFee,
-            ISNULL(ted.Total, 0) AS Num_TotalFee,
-            ted.TransactionId AS Num_Transaction_Id,
-            ISNULL(ted.PaidAmount, 0) AS PaidAmount,
-            ted.PaymentDate AS PaymentDate,
-            ted.FeeId AS FeeId,
-            ISNULL(ted.RegularFee45, 0) AS Num_RegularFee45,
-            ISNULL(ted.BackLogFee45, 0) AS Num_BacklogFee45,
-            ISNULL(ted.CapFee45, 0) AS Num_CapFee45,
-            ISNULL(ted.StatementOfMarksFee45, 0) AS Num_StatementFee45,
-            ISNULL(ted.TotalFee45, 0) AS Num_TotalFee45
-        FROM @TempExamData ted;
-        
+        SELECT
+            CAST(ISNULL(pe.FormNo, '0') AS INT),
+            'A',
+            'N',
+            pe.PrnNo,
+            CAST(ISNULL(pe.CoursePartId, 0) AS SMALLINT),
+            CAST(@InstanceId AS SMALLINT),
+            CAST(ISNULL(pe.BranchId, 0) AS SMALLINT),
+            CAST(@CollegeId AS SMALLINT),
+            CAST(0 AS SMALLINT),
+            CAST(ISNULL(pe.CentreId, 0) AS SMALLINT),
+            ISNULL(pe.Bundle, ''),
+            pe.AadharNo,
+            CAST(0 AS SMALLINT),
+            CAST(0 AS SMALLINT),
+            SYSTEM_USER,
+            ISNULL(pe.CreatedDate, GETDATE()),
+            ISNULL(pe.ModifiedDate, GETDATE()),
+            'N',
+            'N',
+            ISNULL(pe.ExamFee, 0),
+            ISNULL(pe.CapFee, 0),
+            ISNULL(pe.StatementOfMarksFee, 0),
+            ISNULL(pe.LateFee, 0),
+            ISNULL(pe.SuperLateFee, 0),
+            ISNULL(pe.OthersFee, 0),
+            ISNULL(pe.CertificateOfPassingFee, 0),
+            ISNULL(pe.DissertationFee, 0),
+            ISNULL(pe.BacklogFee, 0),
+            ISNULL(pe.Total, 0),
+            pe.TransactionId,
+            ISNULL(pe.PaidAmount, 0),
+            pe.PaymentDate,
+            pe.FeeId,
+            ISNULL(pe.RegularFee45, 0),
+            ISNULL(pe.BackLogFee45, 0),
+            ISNULL(pe.CapFee45, 0),
+            ISNULL(pe.StatementOfMarksFee45, 0),
+            ISNULL(pe.TotalFee45, 0)
+        FROM #PaidExams pe
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM BHVEDPSNET.dbo.Tbl_APP_TEMP at
+            WHERE at.Num_FK_INST_NO = @InstanceId
+                AND at.Num_FK_COLLEGE_CD = @CollegeId
+                AND at.Num_FK_COPRT_NO = @CoursePartId
+                AND at.Chr_APP_PRN_NO = pe.PrnNo
+        );
+
         SET @AppTempCount = @@ROWCOUNT;
-        
-        -- Step 3: Map App_Temp IDs to ExamIds by joining on PRN
-        INSERT INTO @NewAppTemp (Num_PK_ENTRY_ID, ExamId)
-        SELECT nat.Num_PK_ENTRY_ID, ted.ExamId
-        FROM @NewAppTempWithPRN nat
-        INNER JOIN @TempExamData ted ON nat.PrnNo = ted.PrnNo;
-        
-        -- Step 4: Insert into Tbl_APP_TEMP_SUB for ExamSubject records from remote server
+
+        -- Map newly inserted App_Temp -> ExamId
+        INSERT INTO @AppTempMap (Num_PK_ENTRY_ID, ExamId)
+        SELECT n.Num_PK_ENTRY_ID, pe.ExamId
+        FROM @NewAppTempWithPRN n
+        INNER JOIN #PaidExams pe ON pe.PrnNo = n.PrnNo;
+
+        -- Map every existing App_Temp -> ExamId (local joins only).
+        -- Missing subjects are decided later by Num_FK_SUB_CD NOT EXISTS.
+        INSERT INTO @AppTempMap (Num_PK_ENTRY_ID, ExamId)
+        SELECT at.Num_PK_ENTRY_ID, pe.ExamId
+        FROM BHVEDPSNET.dbo.Tbl_APP_TEMP at
+        INNER JOIN #PaidExams pe ON pe.PrnNo = at.Chr_APP_PRN_NO
+        WHERE at.Num_FK_INST_NO = @InstanceId
+            AND at.Num_FK_COLLEGE_CD = @CollegeId
+            AND at.Num_FK_COPRT_NO = @CoursePartId
+            AND NOT EXISTS (
+                SELECT 1
+                FROM @AppTempMap m
+                WHERE m.Num_PK_ENTRY_ID = at.Num_PK_ENTRY_ID
+                    AND m.ExamId = pe.ExamId
+            );
+
+        -- Insert missing App_Temp_Sub from local subject staging
         INSERT INTO Tbl_APP_TEMP_SUB (
             Num_FK_ENTRY_ID,
             Num_FK_INST_NO,
@@ -238,36 +325,28 @@ BEGIN
             Chr_DELETE_FLG,
             Chr_REPH_FLG
         )
-        SELECT 
-            nat.Num_PK_ENTRY_ID AS Num_FK_ENTRY_ID,
-            CAST(@InstanceId AS SMALLINT) AS Num_FK_INST_NO,
-            CAST(ISNULL(es.CoursePartId, 0) AS SMALLINT) AS Num_FK_COPRT_NO,
-            CAST(es.SubjectCode AS SMALLINT) AS Num_FK_SUB_CD,
-            'N' AS Chr_DELETE_FLG,
-            CASE 
-                WHEN es.SubjectType = 'BackLog' THEN 'R'
-                ELSE NULL
-            END AS Chr_REPH_FLG
-        FROM @NewAppTemp nat
-        INNER JOIN [192.168.100.146].[Corno.Bharati.OnlineExam].[dbo].[ExamSubject] es 
-            ON nat.ExamId = es.ExamId
-        WHERE es.SubjectCode IS NOT NULL
-            AND es.SubjectCode > 0
-            AND NOT EXISTS (
-                SELECT 1 
-                FROM BHVEDPSNET.dbo.Tbl_APP_TEMP_SUB ats
-                WHERE ats.Num_FK_ENTRY_ID = nat.Num_PK_ENTRY_ID
-                    AND ats.Num_FK_SUB_CD = es.SubjectCode
-                    AND (ats.Num_FK_COPRT_NO = ISNULL(es.CoursePartId, 0) OR es.CoursePartId IS NULL)
-            );
-        
+        SELECT
+            m.Num_PK_ENTRY_ID,
+            CAST(@InstanceId AS SMALLINT),
+            CAST(ISNULL(es.CoursePartId, 0) AS SMALLINT),
+            CAST(es.SubjectCode AS INT),
+            'N',
+            CASE WHEN es.SubjectType = 'BackLog' THEN 'R' ELSE NULL END
+        FROM @AppTempMap m
+        INNER JOIN #ExamSubjects es ON es.ExamId = m.ExamId
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM BHVEDPSNET.dbo.Tbl_APP_TEMP_SUB ats
+            WHERE ats.Num_FK_ENTRY_ID = m.Num_PK_ENTRY_ID
+                AND ats.Num_FK_SUB_CD = es.SubjectCode
+                AND (ats.Num_FK_COPRT_NO = ISNULL(es.CoursePartId, 0) OR es.CoursePartId IS NULL)
+        );
+
         SET @AppTempSubCount = @@ROWCOUNT;
-        
-        -- Commit transaction if everything succeeded
+
         COMMIT TRANSACTION;
-        
-        -- Return success message with counts
-        SELECT 
+
+        SELECT
             'Success' AS Status,
             @AppTempCount AS AppTempRecordsInserted,
             @AppTempSubCount AS AppTempSubRecordsInserted,
@@ -275,15 +354,13 @@ BEGIN
             @CollegeId AS CollegeId,
             @CoursePartId AS CoursePartId,
             GETDATE() AS TransferDate;
-        
+
     END TRY
     BEGIN CATCH
-        -- Rollback transaction on error
         IF @@TRANCOUNT > 0
             ROLLBACK TRANSACTION;
-        
-        -- Capture error information
-        SELECT 
+
+        SELECT
             'Error' AS Status,
             ERROR_NUMBER() AS ErrorNumber,
             ERROR_SEVERITY() AS ErrorSeverity,
@@ -291,12 +368,11 @@ BEGIN
             ERROR_PROCEDURE() AS ErrorProcedure,
             ERROR_LINE() AS ErrorLine,
             ERROR_MESSAGE() AS ErrorMessage;
-        
-        -- Re-raise the error
+
         SET @ErrorMessage = ERROR_MESSAGE();
         SET @ErrorSeverity = ERROR_SEVERITY();
         SET @ErrorState = ERROR_STATE();
-        
+
         RAISERROR(@ErrorMessage, @ErrorSeverity, @ErrorState);
     END CATCH;
 END;
@@ -306,30 +382,23 @@ PRINT 'Stored Procedure [dbo].[TransferExamToAppTemp] created successfully.'
 GO
 
 -- =============================================
--- IMPORTANT: Before using this procedure, you need to configure a Linked Server
+-- IMPORTANT: Before using this procedure, configure a Linked Server
 -- =============================================
 /*
--- To configure a Linked Server from 192.168.100.50 to 192.168.100.146, run this on 192.168.100.50:
-
-EXEC sp_addlinkedserver 
+EXEC sp_addlinkedserver
     @server = '192.168.100.146',
     @srvproduct = 'SQL Server';
 
--- Configure the linked server to use SQL Server authentication (if needed)
-EXEC sp_addlinkedsrvlogin 
+EXEC sp_addlinkedsrvlogin
     @rmtsrvname = '192.168.100.146',
     @useself = 'false',
     @locallogin = NULL,
-    @rmtuser = 'admin',  -- Change to your remote server username
-    @rmtpassword = 'universal1!';  -- Change to your remote server password
+    @rmtuser = 'admin',
+    @rmtpassword = 'universal1!';
 
--- Or if you want to use Windows Authentication:
-EXEC sp_addlinkedsrvlogin 
-    @rmtsrvname = '192.168.100.146',
-    @useself = 'true';
+-- Optional: avoid remote query timeout during large transfers
+-- EXEC sp_configure 'remote query timeout', 0;
+-- RECONFIGURE;
 
--- Test the linked server connection:
 SELECT * FROM [192.168.100.146].[Corno.Bharati.OnlineExam].[dbo].[Exam] WHERE 1=0;
 */
-
-

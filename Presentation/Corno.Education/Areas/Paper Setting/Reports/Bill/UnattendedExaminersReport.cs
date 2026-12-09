@@ -74,18 +74,17 @@ public partial class UnattendedExaminersRpt : BaseReport
                 p.AppointmentDetails.Any(d => d.IsPaperSetter),
             p => p).ToList();
 
-        /*var schedules1 = scheduleService.Get(p =>
-            p.InstanceId == _instanceId && facultyIds.Contains(p.FacultyId) &&
-            collegeIds.Contains(p.CollegeId) && courseIds.Contains(p.CourseId), p => p).ToList();*/
+        if ((_appointment.BranchId ?? 0) > 0)
+            appointments = appointments.Where(p => p.BranchId == _appointment.BranchId).ToList();
 
-        var dataSource = appointmentService.GetData(appointments, schedules, false).ToList();
+        var dataSource = appointmentService.GetData(appointments, schedules, false, _appointment.BranchId)
+            .Where(d => (d.BillModel?.BillNo ?? 0) <= 0)
+            .OrderBy(d => d.BillModel?.BillNo)
+            .ToList();
 
-        if (dataSource.Count <= 0)
-            return;
-
-        dataSource = dataSource.Where(d => (d.BillModel.BillNo ?? 0) <= 0).ToList();
-
-        report.DataSource = dataSource.OrderBy(d => d.BillModel.BillNo);
+        DataSource = dataSource;
+        report.DataSource = dataSource;
+        EnsureReportHasContent(this);
     }
     #endregion
 }

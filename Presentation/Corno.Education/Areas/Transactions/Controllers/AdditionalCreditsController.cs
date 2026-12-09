@@ -95,13 +95,16 @@ public class AdditionalCreditsController : BaseController
             if (!ModelState.IsValid)
                 View(dto);
 
+            if (dto.Subjects.Count <= 0)
+                throw new Exception("No subject available.");
+            bool bSave = false;
             foreach (var detail in dto.Subjects)
             {
                 var existing = _coreService.Tbl_Additional_Credits_Repository.FirstOrDefault(p =>
                     p.Chr_ADD_PRN_NO == dto.Prn && p.Num_FK_SUB_CD == detail.SubjectId, p => p);
                 if (null != existing)
                 {
-                    existing.Chr_IS_COMPLETED = detail.IsCompleted? "Y" : "N";
+                    existing.Chr_IS_COMPLETED = detail.IsCompleted ? "Y" : "N";
                     existing.Dtm_COMPLETED = detail.CompletedDate;
                     //existing.Dtm_DTE_UP = DateTime.Now;
                     existing.Var_USR_NM = User.Identity.Name;
@@ -127,9 +130,12 @@ public class AdditionalCreditsController : BaseController
 
                     _coreService.Tbl_Additional_Credits_Repository.Add(newCredit);
                 }
+
+                bSave = true;
             }
 
-            _coreService.Save();
+            if (bSave)
+                _coreService.Save();
 
             return RedirectToAction("Create");
         }
@@ -153,7 +159,7 @@ public class AdditionalCreditsController : BaseController
             // Update completed subjects based on existing credits
             var existing = _coreService.Tbl_Additional_Credits_Repository.Get(p =>
                 p.Chr_ADD_PRN_NO == prn, p => p).ToList();
-            if (existing.Count <= 0) 
+            if (existing.Count <= 0)
                 return Json(new { success = true, student = dto }, JsonRequestBehavior.AllowGet);
 
             foreach (var credit in existing)
@@ -181,7 +187,7 @@ public class AdditionalCreditsController : BaseController
         {
             var coreService = Bootstrapper.Get<ICoreService>();
             var report = new AdditionalCreditsRpt(coreService);
-            
+
             Session[ModelConstants.Report] = report;
             return RedirectToAction("Details", "Report", new { area = "Reports", reportName = ReportName.AdditionalCreditsRpt, description = "Additional Credits Report" });
         }

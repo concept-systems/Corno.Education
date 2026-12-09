@@ -773,7 +773,7 @@
             this.textBox33.Style.Padding.Right = Telerik.Reporting.Drawing.Unit.Point(2D);
             this.textBox33.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Left;
             this.textBox33.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
-            this.textBox33.Value = "REGISTRAR, BHARATI VIdYAPEETH DEEMED UNIVERSITY, PUNE-411 030";
+            this.textBox33.Value = "REGISTRAR, BHARATI VIDYAPEETH DEEMED UNIVERSITY, PUNE-411 030";
             // 
             // textBox35
             // 
@@ -895,7 +895,7 @@
             // pictureBox1
             // 
             this.pictureBox1.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(4.4D));
-            this.pictureBox1.MimeType = "image/png";
+            this.pictureBox1.MimeType = "";
             this.pictureBox1.Name = "pictureBox1";
             this.pictureBox1.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(7.479D), Telerik.Reporting.Drawing.Unit.Inch(6.5D));
             this.pictureBox1.Sizing = Telerik.Reporting.Drawing.ImageSizeMode.Stretch;
@@ -938,7 +938,7 @@
             // pictureBox2
             // 
             this.pictureBox2.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(0D));
-            this.pictureBox2.MimeType = "image/png";
+            this.pictureBox2.MimeType = "";
             this.pictureBox2.Name = "pictureBox2";
             this.pictureBox2.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.4D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.pictureBox2.Sizing = Telerik.Reporting.Drawing.ImageSizeMode.Stretch;

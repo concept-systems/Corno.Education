@@ -108,7 +108,13 @@ public class CheckerController : CornoController
             var appointmentDetail = appointment?.QuestionAppointmentDetails.FirstOrDefault(d => d.StaffId == staffId);
             if (null == appointmentDetail)
                 throw new Exception($"No appointment found for subjectId: {subjectId} and staffId: {staffId}");
-            var statusList = new List<string> { StatusConstants.Active };
+            var statusList = new List<string>
+            {
+                StatusConstants.Active,
+                StatusConstants.Created,
+                StatusConstants.Modified,
+                StatusConstants.Used
+            };
 
             var query = _questionService.Get(p => 
                 statusList.Contains(p.Status), p => p);
@@ -213,39 +219,70 @@ public class CheckerController : CornoController
                 throw new Exception($"No appointment found for subjectId: {subjectId} and staffId: {staffId}");
             var statusList = new List<string> { StatusConstants.Active };
 
-            var query = _questionService.Get(p =>
-                statusList.Contains(p.Status), p => p).AsEnumerable();
-            var paperCategories = _miscMasterService.GetQuery().AsEnumerable();
-            var subjects = _subjectService.GetQuery().Include(nameof(Subject.SubjectChapterDetails))
-                .AsEnumerable();
-            var questions = from question in query.Where(q =>
-                    q.SubjectId == subjectId/* && staffId == q.StaffId*/)
-                            join subject in subjects on question.SubjectId equals subject.Id into defaultSubject
-                            from subject in defaultSubject.DefaultIfEmpty()
-                            join paperCategory in paperCategories
-                                on question.PaperCategoryId equals paperCategory.Id into defaultPaperCategory
-                            from paperCategory in defaultPaperCategory.DefaultIfEmpty()
-                            select new QuestionListDto
-                            {
-                                //SerialNo = request.Page * request.PageSize + serialNo++,
-                                Id = question.Id,
-                                Description = question.Description,
-                                Date = question.Date,
-                                QuestionTypeName = ((QuestionType)(question.QuestionTypeId ?? 0)).ToString(),
-                                Marks = question.Marks,
-                                DifficultyLevelName = ((DifficultyLevel)(question.DifficultyLevel ?? 0)).ToString(),
-                                PaperCategoryName = paperCategory.Name,
-                                CoNo = question.CoNo,
-                                Status = question.Status,
-                                SubjectName = subject.Name,
-                                ChapterName = subject.SubjectChapterDetails.Where(d => d.Id == question.ChapterId).Select(d => d.Name).FirstOrDefault()
-                            };
-            var result = questions.ToDataSourceResult(request);
+            var query = _questionService.Get(
+                q => q.InstanceId == sessionData.InstanceId &&
+                     q.SubjectId == subjectId &&
+                     statusList.Contains(q.Status),
+                q => new QuestionListDto
+                {
+                    Id = q.Id,
+                    Description = q.Description,
+                    Date = q.Date,
+                    Marks = q.Marks,
+                    CoNo = q.CoNo,
+                    Status = q.Status,
+                    SubjectId = q.SubjectId,
+                    QuestionTypeId = q.QuestionTypeId,
+                    ChapterId = q.ChapterId,
+                    PaperCategoryId = q.PaperCategoryId,
+                    DifficultyLevel = q.DifficultyLevel
+                });
 
-            // Now assign serial numbers after the result is materialized
+            var result = query.ToDataSourceResult(request);
+            var pageItems = ((IEnumerable<QuestionListDto>)result.Data).ToList();
+
+            var chapterIds = pageItems.Select(q => q.ChapterId ?? 0).Where(id => id > 0).Distinct().ToList();
+            var chapterNames = chapterIds.Count == 0
+                ? new Dictionary<int, string>()
+                : _subjectService.GetQuery()
+                    .Where(s => s.Id == subjectId)
+                    .SelectMany(s => s.SubjectChapterDetails)
+                    .Where(c => chapterIds.Contains(c.Id ?? 0))
+                    .Select(c => new { c.Id, c.Name })
+                    .ToList()
+                    .ToDictionary(c => c.Id ?? 0, c => c.Name);
+
+            var paperCategoryIds = pageItems.Select(q => q.PaperCategoryId ?? 0).Where(id => id > 0).Distinct().ToList();
+            var paperCategoryNames = paperCategoryIds.Count == 0
+                ? new Dictionary<int, string>()
+                : _miscMasterService.GetQuery()
+                    .Where(m => paperCategoryIds.Contains(m.Id ?? 0))
+                    .Select(m => new { m.Id, m.Name })
+                    .ToList()
+                    .ToDictionary(m => m.Id ?? 0, m => m.Name);
+
+            var subjectName = _subjectService.GetQuery()
+                .Where(s => s.Id == subjectId)
+                .Select(s => s.Name)
+                .FirstOrDefault();
+
             var serialNo = (request.Page - 1) * request.PageSize + 1;
-            foreach (var item in (IEnumerable<QuestionListDto>)result.Data)
+            foreach (var item in pageItems)
+            {
                 item.SerialNo = serialNo++;
+                item.QuestionTypeName = ((QuestionType)(item.QuestionTypeId ?? 0)).ToString();
+                item.DifficultyLevelName = ((DifficultyLevel)(item.DifficultyLevel ?? 0)).ToString();
+                item.SubjectName = subjectName;
+                item.ChapterName = item.ChapterId.HasValue && chapterNames.TryGetValue(item.ChapterId.Value, out var name)
+                    ? name
+                    : null;
+                item.PaperCategoryName = item.PaperCategoryId.HasValue &&
+                                         paperCategoryNames.TryGetValue(item.PaperCategoryId.Value, out var paperCategoryName)
+                    ? paperCategoryName
+                    : null;
+            }
+
+            result.Data = pageItems;
 
             // Convert to DataSourceResult and return as JSON
             return Json(result, JsonRequestBehavior.AllowGet);

@@ -1,0 +1,32 @@
+@model Corno.Education.Areas.Certificates.Controllers.CertificatePaymentResultDto
+@{
+    ViewBag.Title = Model.Success ? "Payment Successful" : "Payment Failed";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="panel panel-@(Model.Success ? "success" : "danger")" style="max-width:600px;margin:40px auto;">
+    <div class="panel-heading"><h3>@ViewBag.Title</h3></div>
+    <div class="panel-body">
+        <p>@Model.Message</p>
+        @if (!string.IsNullOrEmpty(Model.PrnNo))
+        {
+            <p><strong>PRN:</strong> @Model.PrnNo</p>
+        }
+        @if (!string.IsNullOrEmpty(Model.CertificateName))
+        {
+            <p><strong>Certificate:</strong> @Model.CertificateName</p>
+        }
+        @if (!string.IsNullOrEmpty(Model.TransactionId))
+        {
+            <p><strong>Transaction ID:</strong> @Model.TransactionId</p>
+        }
+        @if (Model.Amount.HasValue)
+        {
+            <p><strong>Amount:</strong> Rs. @Model.Amount.Value.ToString("F0")</p>
+        }
+        @if (Model.PaymentDate.HasValue)
+        {
+            <p><strong>Date:</strong> @Model.PaymentDate.Value.ToString("dd-MMM-yyyy HH:mm")</p>
+        }
+    </div>
+</div>

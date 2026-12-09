@@ -32,6 +32,8 @@ public partial class Tbl_VALUE_ADDED_COURSE
 
     public DateTime? Dtm_COMPLETED { get; set; }
 
+    public string Chr_Grade_Obtained { get; set; }
+
     public string DELETE_FLG { get; set; }
 
     public string Var_USR_NM { get; set; }

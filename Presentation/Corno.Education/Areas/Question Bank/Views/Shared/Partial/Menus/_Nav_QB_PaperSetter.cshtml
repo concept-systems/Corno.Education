@@ -1,0 +1,11 @@
+<div class="qb-nav-group">
+    <button class="qb-nav-group-toggle" onclick="qbToggleNav(this)">
+        <i class="fa fa-question-circle"></i> Question Bank
+        <i class="fa fa-angle-down qb-arrow"></i>
+    </button>
+    <div class="qb-nav-sub">
+        <a href="@Url.Action("Index", new { area = "Question Bank", controller = "Question" })"><i class="fa fa-question-circle"></i> Questions</a>
+        <a href="@Url.Action("Index", new { area = "Question Bank", controller = "ManualPaper" })"><i class="fa fa-file-o"></i> Manual Paper</a>
+        <a href="@Url.Action("Index", new { area = "Question Bank", controller = "MathTypePaper" })"><i class="fa fa-superscript"></i> Math Type Paper</a>
+    </div>
+</div>

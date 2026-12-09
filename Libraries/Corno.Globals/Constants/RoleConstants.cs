@@ -14,5 +14,8 @@ public static class RoleConstants
     public const string QuestionChecker = "Question Checker";
     public const string QuestionModerator = "Question Moderator";
 
+    public const int QuestionSetterCategoryId = 58;
+    public const int QuestionModeratorCategoryId = 59;
+
     public const string Student = "Student";
 }

@@ -2,7 +2,6 @@ using System.Linq;
 using Corno.Reports.Base;
 using Corno.Services.Bootstrapper;
 using Corno.Services.Corno.Paper_Setting.Interfaces;
-using MoreLinq;
 
 namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule;
 
@@ -25,16 +24,6 @@ public partial class ScheduledExaminersRpt : BaseReport
             CategoryId = schedule.CategoryId
         };
 
-        var dataSource = appointmentService.GetReportDataFromAppointment(appointment, false)
-            .ToList();
-        dataSource = dataSource
-        .DistinctBy(x => new { CategoryId = x.Category.Id, SubjectId = x.Subject.Id, x.StaffId })
-        .OrderBy(x => x.Subject.Id)
-        .ToList();
-
-        if (dataSource.Count <= 0)
-            return;
-
-        DataSource = dataSource;
+        DataSource = appointmentService.GetScheduledExaminersReportData(appointment).ToList();
     }
 }

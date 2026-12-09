@@ -251,7 +251,7 @@ public class StudentConvocationController : ConvocationController
     [Authorize]
     public override ActionResult Create()
     {
-        var viewModel = new ConvocationViewModel();
+        var viewModel = new ConvocationViewModel { InPerson = true };
         try
         {
             if (!(HttpContext.Session[User.Identity.Name] is SessionData sessionData))

@@ -12,6 +12,7 @@ using Corno.Reports.Enrollment;
 using Corno.Services.Bootstrapper;
 using Corno.Services.Corno.Masters.Interfaces;
 using Corno.Services.Corno.Paper_Setting.Interfaces;
+using Corno.Services.Corno.Question_Bank.Interfaces;
 
 namespace Corno.Education.Areas.Paper_Setting.Controllers;
 
@@ -55,6 +56,7 @@ public class BillController : CornoController
             InstanceId = sessionData?.InstanceId ?? 0,
             CollegeId = sessionData?.CollegeId,
         };
+        appointment.AppointmentBillDetail.ApplyNumericDefaults();
 
         //appointment.AppointmentBillDetail.BillDate = DateTime.Now;
 
@@ -137,6 +139,7 @@ public class BillController : CornoController
                 d.StaffId == staffId);
             if (null == appointmentDetail)
                 throw new Exception("Invalid staff");
+            var isCategory58 = existing.CategoryId == 58;
             var billDetail = existing.AppointmentBillDetails.FirstOrDefault(d =>
                 d.StaffId == staffId);
             if (null == billDetail)
@@ -150,7 +153,9 @@ public class BillController : CornoController
                 {
                     AppointmentId = existing.Id,
                     StaffId = staffId,
-                    SetsDrawn = scheduleDetail?.SetsToBeDrawn,
+                    SetsDrawn = isCategory58
+                        ? Bootstrapper.Get<IQuestionAppointmentService>().GetStaffQuestionCount(existing, staffId.ToInt())
+                        : scheduleDetail?.SetsToBeDrawn,
                     BillDate = scheduleDetail?.FromDate,
                     DateOfJourney = scheduleDetail?.FromDate
                 };
@@ -167,9 +172,17 @@ public class BillController : CornoController
                     d.IsPaperSetter)
                 join staff in staffs on detail.StaffId equals staff.Id
                 select detail).ToList();
+            if (isCategory58)
+            {
+                billDetail.SetsDrawn = Bootstrapper.Get<IQuestionAppointmentService>()
+                    .GetStaffQuestionCount(existing, staffId.ToInt());
+                billDetail.CourseFee = remunerationDetail?.QB_QuestionFee;
+            }
+
             if (appointmentDetails.Count > 0)
             {
-                billDetail.CourseFee = remunerationDetail?.Fee / appointmentDetails.Count;
+                if (!isCategory58)
+                    billDetail.CourseFee = remunerationDetail?.Fee / appointmentDetails.Count;
                 billDetail.AllottedFee = remunerationDetail?.Fee;
                 billDetail.RemunerationOthers = remunerationDetail?.Others;
                 billDetail.SchemeOfMarking = remunerationDetail?.SchemeOfMarking;
@@ -178,6 +191,7 @@ public class BillController : CornoController
 
             billDetail.ChairmanAllowance = appointmentDetail.IsChairman ? 200 : 0;
             billDetail.Travel = 500;
+            billDetail.ApplyNumericDefaults();
 
             existing.StaffId = appointment.StaffId;
             billDetail.StaffId = appointment.StaffId;
@@ -245,9 +259,12 @@ public class BillController : CornoController
                 case ReportName.UnattendedExaminers:
                     Session[ModelConstants.Report] = new UnattendedExaminersRpt(model);
                     break;
+                case ReportName.ExaminerList:
+                    Session[ModelConstants.Report] = new ExaminerListRpt(model);
+                    break;
             }
 
-            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty });
+            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty, useQbLayout = true });
         }
         catch (Exception exception)
         {

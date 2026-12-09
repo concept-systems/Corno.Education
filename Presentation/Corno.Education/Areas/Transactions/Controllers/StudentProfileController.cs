@@ -58,6 +58,8 @@ public class StudentProfileController : BaseController
                  on new { studentExam.Chr_FK_PRN_NO, Num_FK_INST_NO = (short?)studentExam.Num_FK_INST_NO, Num_FK_COPRT_NO = (short?)studentExam.Num_FK_COPRT_NO } equals
                     new { cgpa.Chr_FK_PRN_NO, cgpa.Num_FK_INST_NO, cgpa.Num_FK_COPRT_NO } into defaultCgpa
              from cgpa in defaultCgpa.DefaultIfEmpty()
+             orderby studentExam.Num_FK_INST_NO ascending,
+                 (coursePart.Num_COPRT_SEQ_NO ?? studentExam.Num_FK_COPRT_NO) ascending
              select new StudentProfileDetail
              {
                  InstanceName = instance.Var_INST_REM,
@@ -89,6 +91,11 @@ public class StudentProfileController : BaseController
         if (student != null)
             profile.Address = student.Chr_ST_ADD1 + "" + student.Chr_ST_ADD2 + "" + student.Chr_ST_CITY + "" +
                               student.Chr_ST_DISTRICT;
+
+        var studentCourse = _examService.Tbl_STUDENT_COURSE_Repository
+            .Get(c => c.Chr_FK_PRN_NO == profile.Prn)
+            .FirstOrDefault();
+        profile.AdmissionYear = studentCourse?.Chr_ST_REG_YEAR;
     }
     #endregion
 

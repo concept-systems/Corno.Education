@@ -22,14 +22,23 @@ public interface IAppointmentService : IMainService<Appointment>
     IEnumerable<ReportModel> GetData(Appointment appointment, bool onlyInternal);
     IEnumerable<ReportModel> GetReportDataFromAppointment(Appointment appointment, bool onlyInternal);
     IEnumerable<ReportModel> GetReportDataFromSchedule(Appointment appointment, bool onlyInternal);
+    IEnumerable<ReportModel> GetScheduledExaminersReportData(Appointment appointment);
 
     IEnumerable<ReportModel> GetData(List<Appointment> appointments, 
-        List<Schedule> schedules, bool onlyInternal);
+        List<Schedule> schedules, bool onlyInternal, int? branchFilterId = null,
+        bool fillRemunerationAndBills = true, bool slimMasterLookups = false);
 
     IEnumerable<EvaluationDto> GetEvaluationReport(Appointment appointment);
 
     Appointment GetStaffs(Appointment appointment);
 
+    bool AddStaffSubject(int staffId, int facultyId, int collegeId, int courseId, int coursePartId,
+        int subjectId, bool? isInternal = false);
+
+    Appointment GetPersistedAppointment(Appointment appointment);
+
     void Save(Appointment appointment);
+
+    void TransferFromInstance(int sourceInstanceId, int targetInstanceId, string userId, InstanceTransferProgress progress);
     #endregion
 }

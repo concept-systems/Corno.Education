@@ -1,4 +1,6 @@
-﻿@using System.ComponentModel
+﻿@using System.Collections.Generic
+@using System.ComponentModel
+@using System.Linq
 @using Kendo.Mvc.UI
 @model Corno.Data.Corno.Paper_Setting.Models.Appointment
 
@@ -20,6 +22,9 @@
 <style>
     .k-grouping-header {
         display: none;
+    }
+    tr.missing-staff-subject {
+        background-color: #fff3cd !important;
     }
 </style>
 
@@ -200,6 +205,9 @@
                                     .HeaderHtmlAttributes(new { @class = "k-text-center !k-justify-content-center" })
                                     .Title("Attempts")
                                     .Width(50);
+                                columns.Bound(p => p.MissingStaffSubject)
+                                    .ClientTemplate("#= MissingStaffSubject #" + "<input type='hidden' name='AppointmentDetails[#= index(data)#].MissingStaffSubject' value='#= MissingStaffSubject #'   />")
+                                    .Hidden();
                             })
                             .Editable(editable => editable.Mode(GridEditMode.InCell))
                             .Scrollable(s => s.Enabled(true).Height("auto").Virtual(true))
@@ -207,7 +215,7 @@
                             //.Pageable()
                             .Groupable()
                             .PersistSelection()
-                            //.Events(events => events.Edit("onEdit").DataBound("onGridDataBound"))
+                            .Events(events => events.DataBound("onAppointmentGridDataBound"))
                             .Height(500)
                             //.Width(1200)
                             .Excel(excel => excel
@@ -227,6 +235,7 @@
                                     model.Field(p => p.EmailId).Editable(false);
                                     model.Field(p => p.MobileNo).Editable(false);
                                     model.Field(p => p.IsInternal).Editable(false);
+                                    model.Field(p => p.MissingStaffSubject).Editable(false);
                                 })
                                 .Aggregates(aggregates =>
                                 {
@@ -263,6 +272,12 @@
 </div>
 
 <script type="text/javascript">
+    var missingStaffSubjects = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(
+        (Model.AppointmentDetails ?? new List<Corno.Data.Corno.Paper_Setting.Models.AppointmentDetail>())
+            .Where(d => d.MissingStaffSubject)
+            .Select(d => new { d.StaffId, d.StaffName, d.IsInternal })
+            .ToList()));
+
     // Check the condition in your model
     $(document).ready(function () {
         @*$("#FacultyId").data("kendoMultiColumnComboBox").enable(false);
@@ -298,7 +313,127 @@
                 var dataItem = grid.dataItem($(this).closest('tr'));
                 dataItem.set('IsManuscript', checked);
             });
+
+        promptMissingStaffSubjects();
     });
+
+    function onAppointmentGridDataBound(e) {
+        var grid = this;
+        grid.tbody.find('tr').each(function () {
+            var dataItem = grid.dataItem(this);
+            if (dataItem && dataItem.MissingStaffSubject) {
+                $(this).addClass('missing-staff-subject');
+            } else {
+                $(this).removeClass('missing-staff-subject');
+            }
+        });
+    }
+
+    function showBootboxConfirm(message, onConfirm) {
+        if (typeof bootbox === 'undefined') {
+            onConfirm(window.confirm(message));
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<div style="font-size:15px;"><i class="fa fa-question-circle text-primary fa-lg"></i> ' + message + '</div>',
+            centerVertical: true,
+            backdrop: true,
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> No',
+                    className: 'btn-default'
+                }
+            },
+            callback: function (result) {
+                if (onConfirm) {
+                    onConfirm(result);
+                }
+            }
+        });
+    }
+
+    function getSelectedSubjectName() {
+        var subjectCombo = $("#SubjectId").data("kendoMultiColumnComboBox");
+        if (subjectCombo && subjectCombo.text()) {
+            return subjectCombo.text();
+        }
+        return "the selected subject";
+    }
+
+    function promptMissingStaffSubjects() {
+        if (!missingStaffSubjects || !missingStaffSubjects.length) {
+            return;
+        }
+
+        var subjectName = getSelectedSubjectName();
+
+        function processNext(index) {
+            if (index >= missingStaffSubjects.length) {
+                return;
+            }
+
+            var staff = missingStaffSubjects[index];
+            var staffLabel = staff.StaffName || ("Staff Id " + staff.StaffId);
+            var message = 'Staff "' + staffLabel + '" is appointed, but subject "' + subjectName +
+                '" is not added in Staff master. Do you want to add this subject to the staff?';
+
+            showBootboxConfirm(message, function (result) {
+                if (!result) {
+                    processNext(index + 1);
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("AddStaffSubject", "Appointment", new { area = "Paper Setting" })',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        staffId: staff.StaffId,
+                        facultyId: $("#FacultyId").val(),
+                        collegeId: $("#CollegeId").val(),
+                        courseId: $("#CourseId").val(),
+                        coursePartId: $("#CoursePartId").val(),
+                        subjectId: $("#SubjectId").val(),
+                        isInternal: staff.IsInternal,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (response) {
+                        if (response && response.success) {
+                            var grid = $("#grid").data("kendoGrid");
+                            if (grid) {
+                                var dataItem = grid.dataSource.data().find(function (item) {
+                                    return item.StaffId == staff.StaffId;
+                                });
+                                if (dataItem) {
+                                    dataItem.set("MissingStaffSubject", false);
+                                }
+                            }
+                        } else if (typeof bootbox !== 'undefined') {
+                            bootbox.alert((response && response.message) ? response.message : "Failed to add subject to staff.");
+                        } else {
+                            alert((response && response.message) ? response.message : "Failed to add subject to staff.");
+                        }
+                        processNext(index + 1);
+                    },
+                    error: function () {
+                        if (typeof bootbox !== 'undefined') {
+                            bootbox.alert("Failed to add subject to staff.");
+                        } else {
+                            alert("Failed to add subject to staff.");
+                        }
+                        processNext(index + 1);
+                    }
+                });
+            });
+        }
+
+        processNext(0);
+    }
 
     function submitForm(action, type) {
         var form = document.getElementById("form");

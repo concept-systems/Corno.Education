@@ -1,23 +1,55 @@
-﻿using System.Web;
+﻿using System.Net;
+using System.Web;
 using System.Web.Mvc;
+using Corno.Education.Models;
 
 namespace Corno.Education.Controllers;
 
 public class ErrorController : Controller
 {
+    /// <summary>
+    /// Direct navigation to /Error is forbidden — redirect to the generic error page.
+    /// </summary>
     public ActionResult Index()
     {
-        return RedirectToAction("GenericError", new HandleErrorInfo(new HttpException(403, "Dont allow access the error pages"), @"Error", "Index"));
+        var model = ErrorViewModel.From(
+            new HttpException(403, "Direct access to the error page is not allowed."),
+            403, "Error", "Index",
+            Request?.Url?.ToString());
+        return View("Error", model);
     }
 
-    public ViewResult GenericError(HandleErrorInfo exception)
+    /// <summary>
+    /// Handles all unhandled exceptions (HTTP 500 and similar).
+    /// Invoked from <see cref="MvcApplication.Application_Error"/>.
+    /// </summary>
+    public ViewResult GenericError(ErrorViewModel model)
     {
-        return View("Error", exception);
+        ViewBag.Title = model?.Title ?? "Error";
+        Response.StatusCode = model?.StatusCode > 0 ? model.StatusCode : (int)HttpStatusCode.InternalServerError;
+        return View("Error", model ?? new ErrorViewModel
+        {
+            StatusCode        = (int)HttpStatusCode.InternalServerError,
+            StatusDescription = "Internal Server Error",
+            Title             = "Something Went Wrong",
+            Message           = "An unexpected error occurred."
+        });
     }
 
-    public ViewResult NotFound(HandleErrorInfo exception)
+    /// <summary>
+    /// Handles HTTP 404 Not Found errors.
+    /// Invoked from <see cref="MvcApplication.Application_Error"/>.
+    /// </summary>
+    public ViewResult NotFound(ErrorViewModel model)
     {
         ViewBag.Title = "Page Not Found";
-        return View("Error", exception);
+        Response.StatusCode = (int)HttpStatusCode.NotFound;
+        return View("Error", model ?? new ErrorViewModel
+        {
+            StatusCode        = (int)HttpStatusCode.NotFound,
+            StatusDescription = "Not Found",
+            Title             = "Page Not Found",
+            Message           = "The page you requested could not be found."
+        });
     }
 }

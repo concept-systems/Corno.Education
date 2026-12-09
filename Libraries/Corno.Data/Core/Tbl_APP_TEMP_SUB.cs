@@ -5,7 +5,7 @@ namespace Corno.Data.Core;
 public partial class Tbl_APP_TEMP_SUB
 {
     public int Num_FK_ENTRY_ID { get; set; }
-    public short Num_FK_SUB_CD { get; set; }
+    public int Num_FK_SUB_CD { get; set; }
     public int? Num_FK_INST_NO { get; set; }
     public short? Num_FK_COPRT_NO { get; set; }
     public string Chr_REPH_FLG { get; set; }

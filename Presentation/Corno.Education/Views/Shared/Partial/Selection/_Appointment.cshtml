@@ -24,7 +24,7 @@
                 columns.Add().Field(ModelConstants.Name).Width("600px");
             })
             .DataSource(dataSource => dataSource
-                .Read(read => read.Action("GetFaculties", "Corno"))
+                .Read(read => read.Action("GetFaculties", "Corno", new { area = "" }))
             ))
     </div>
 </div>
@@ -51,7 +51,7 @@
                 {
                     dataSource.Read(read =>
                     {
-                        read.Action("GetCollegesByFaculty", "Corno").Data("filterCollege");
+                        read.Action("GetCollegesByFaculty", "Corno", new { area = "" }).Data("filterCollege");
                     })
                         .ServerFiltering(true);
                 })
@@ -89,7 +89,7 @@
             })
             .DataSource(dataSource =>
             {
-                dataSource.Read(read => {read.Action("GetCoursesByFacultyAndCollege", "Corno").Data("filterCourses");})
+                dataSource.Read(read => {read.Action("GetCoursesByFacultyAndCollege", "Corno", new { area = "" }).Data("filterCourses");})
                     .ServerFiltering(true);
             })
             .Enable(false)
@@ -127,7 +127,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetCoursePartsByCourse", "Corno").Data("filterCourseParts");
+                    read.Action("GetCoursePartsByCourse", "Corno", new { area = "" }).Data("filterCourseParts");
                 }).ServerFiltering(true);
             })
             .Enable(false)
@@ -166,7 +166,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetBranchesByCoursePart", "Corno").Data("filterBranches");
+                    read.Action("GetBranchesByCoursePart", "Corno", new { area = "" }).Data("filterBranches");
                 }).ServerFiltering(true);
             })
             .Enable(false)
@@ -206,7 +206,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetCourseCategories", "Corno").Data("filterCategories");
+                    read.Action("GetCourseCategories", "Corno", new { area = "" }).Data("filterCategories");
                 }).ServerFiltering(true);
             })
             .Enable(false)
@@ -246,7 +246,7 @@
             {
                 dataSource.Read(read =>
                 {
-                    read.Action("GetSubjectsByCategory", "Corno").Data("filterSubjects");
+                    read.Action("GetSubjectsByCategory", "Corno", new { area = "" }).Data("filterSubjects");
                 })
                     .ServerFiltering(true);
             })

@@ -6,6 +6,7 @@
 
     var pdfBytes = ViewBag.PdfBytes as byte[];
     var base64Pdf = pdfBytes != null ? Convert.ToBase64String(pdfBytes) : null;
+    var downloadFileName = ViewBag.DownloadFileName as string ?? "Paper";
 }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.js"></script>
@@ -39,8 +40,9 @@
         <div class="k-card-body">
             @(Html.Kendo().PDFViewer()
                 .Name("pdfViewer")
+                .Messages(messages => messages.DefaultFileName(downloadFileName))
                 .PdfjsProcessing(pdf => pdf.File("data:application/pdf;base64," + base64Pdf))
-                .HtmlAttributes(new { @class = "w-100" /*style = "width: 100%; height: 100%;" */ })
+                .HtmlAttributes(new { @class = "w-100" })
                 .Toolbar(toolbar => toolbar
                     .Items(items =>
                     {
@@ -50,22 +52,48 @@
                         items.Add().Name("zoomInOut");
                         items.Add().Name("toggleSelection");
                         items.Add().Name("search");
-                        //items.Add().Name("open");
                         items.Add().Name("download");
-                        //items.Add().Name("print");
                     })))
-            @*@Html.Raw(ViewBag.HtmlContent)*@
         </div>
     </div>
 </div>
 
 <script type="text/javascript">
     $(document).ready(function () {
+        var downloadFileName = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(downloadFileName));
         var viewer = $("#pdfViewer").data("kendoPDFViewer");
-        if (viewer) {
-            // Adjust width after initialization
-            viewer.wrapper.css("width", "100%");
+        if (!viewer) {
+            return;
+        }
+
+        viewer.wrapper.css("width", "100%");
+        viewer.options.messages = viewer.options.messages || {};
+        viewer.options.messages.defaultFileName = downloadFileName;
+
+        // Kendo download uses document.info.title first (often "Document"); force our name.
+        function applyDownloadFileName() {
+            if (viewer.document && viewer.document.info) {
+                viewer.document.info.title = downloadFileName;
+            }
+        }
+
+        applyDownloadFileName();
+        viewer.bind("render", applyDownloadFileName);
+
+        // Capture-phase so we run before Kendo's download handler (avoids double download).
+        var downloadBtn = viewer.toolbar.element
+            .find(".k-toolbar-tool[aria-label='Download'], .k-button[aria-label='Download'], .k-i-download")
+            .closest("a,button,.k-button")
+            .get(0);
+        if (downloadBtn) {
+            downloadBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                applyDownloadFileName();
+                if (viewer.processor && typeof viewer.processor.downloadFile === "function") {
+                    viewer.processor.downloadFile(downloadFileName);
+                }
+            }, true);
         }
     });
 </script>
-

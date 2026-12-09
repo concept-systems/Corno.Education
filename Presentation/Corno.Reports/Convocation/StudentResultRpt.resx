@@ -124,7 +124,7 @@
     <value>Select Num_PK_CO_CD as ID, Var_CO_NM as Name,Tbl_COLLEGE_COURSE_MSTR.NUM_FK_COLLEGE_CD as CollegeID 
 From Tbl_COLLEGE_COURSE_MSTR
 	Inner Join Tbl_COURSE_MSTR On Tbl_COLLEGE_COURSE_MSTR.NUM_FK_CO_CD = Tbl_COURSE_MSTR.Num_PK_CO_CD 
-Where Tbl_COLLEGE_COURSE_MSTR.NUM_FK_COLLEGE_CD IN (@NUM_FK_COLLEGE_CD) AND Tbl_COURSE_MSTR.Num_FK_TYP_CD = 2
+Where Tbl_COLLEGE_COURSE_MSTR.NUM_FK_COLLEGE_CD IN (@NUM_FK_COLLEGE_CD) 
 AND Tbl_COURSE_MSTR.Chr_Close_Flg != 'Y'</value>
   </data>
   <metadata name="$this.ShowSnapGrid" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">

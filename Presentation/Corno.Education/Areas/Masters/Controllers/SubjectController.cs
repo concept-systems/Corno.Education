@@ -209,6 +209,7 @@ public class SubjectController : CornoController
     public ActionResult Grid_Chapter_Categories([DataSourceRequest] DataSourceRequest request, SubjectCategoryDetail model)
     {
         model.Id ??= 0;
+        ClearAuditDateModelState();
 
         var category = _categoryService.GetViewModel(model.CategoryId);
         var paperCategory = _miscMasterService.GetViewModel(model.PaperCategoryId);
@@ -223,6 +224,7 @@ public class SubjectController : CornoController
     public ActionResult Grid_Chapter_Operations([DataSourceRequest] DataSourceRequest request, SubjectChapterDetail model)
     {
         model.Id ??= 0;
+        ClearAuditDateModelState();
 
         return Json(new[] { model }.ToDataSourceResult(request, ModelState));
     }
@@ -231,6 +233,7 @@ public class SubjectController : CornoController
     public ActionResult Grid_Instruction_Operations([DataSourceRequest] DataSourceRequest request, SubjectInstructionDetail model)
     {
         model.Id ??= 0;
+        ClearAuditDateModelState();
 
         var paperCategory = _miscMasterService.GetViewModel(model.PaperCategoryId);
         model.PaperCategoryName = paperCategory?.NameWithId;
@@ -242,11 +245,22 @@ public class SubjectController : CornoController
     public ActionResult Grid_Instruction_Sections([DataSourceRequest] DataSourceRequest request, SubjectSectionDetail model)
     {
         model.Id ??= 0;
+        ClearAuditDateModelState();
 
         var paperCategory = _miscMasterService.GetViewModel(model.PaperCategoryId);
         model.PaperCategoryName = paperCategory?.NameWithId;
 
         return Json(new[] { model }.ToDataSourceResult(request, ModelState));
+    }
+
+    /// <summary>
+    /// Kendo posts audit dates in US format while the app request culture is en-GB,
+    /// which fails ModelState and blocks grid Create/Update.
+    /// </summary>
+    private void ClearAuditDateModelState()
+    {
+        ModelState.Remove(nameof(Corno.Data.Common.BaseModel.CreatedDate));
+        ModelState.Remove(nameof(Corno.Data.Common.BaseModel.ModifiedDate));
     }
 
     public ActionResult Excel_Export_Subject(string contentType, string base64, string fileName)

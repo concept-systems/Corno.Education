@@ -1,0 +1,57 @@
+@using Corno.Education.Areas.Certificates.Config
+@using Corno.Education.Areas.Certificates.Dtos
+@using Kendo.Mvc.UI
+@{
+    ViewBag.Title = "Certificate Fee Master";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="k-card k-card-vertical">
+    <div class="k-card-header k-card-tertiary">
+        <div class="row">
+            <div class="col-sm-8"><h4>Certificate Fee Master</h4></div>
+            <div class="col-sm-4 text-right">
+                @(Html.Kendo().Button()
+                    .Name("btnAddFee")
+                    .Icon("plus")
+                    .FillMode(ButtonFillMode.Outline)
+                    .Rounded(Rounded.Full)
+                    .ThemeColor(ThemeColor.Info)
+                    .Content("Add Fee")
+                    .Events(e => e.Click("onAddFee")))
+                @(Html.Kendo().Button()
+                    .Name("btnBackFee")
+                    .Icon("arrow-left")
+                    .FillMode(ButtonFillMode.Outline)
+                    .Rounded(Rounded.Full)
+                    .ThemeColor(ThemeColor.Info)
+                    .Content("Back")
+                    .Events(e => e.Click("onBackFee"))
+                    .HtmlAttributes(new { style = "margin-left:8px;" }))
+            </div>
+        </div>
+    </div>
+    <div class="k-card-body">
+        @(Html.Kendo().Grid<CertificateFeeRowDto>()
+            .Name("feeGrid")
+            .Columns(columns =>
+            {
+                columns.Bound(c => c.FormTypeName).Title("Certificate Type");
+                columns.Bound(c => c.Fee).Title("Fee (Rs.)").Format("{0:N0}").HtmlAttributes(new { @class = "k-text-center" });
+                columns.Bound(c => c.Status).Title("Status").HtmlAttributes(new { @class = "k-text-center" });
+                columns.Template(@<text></text>).ClientTemplate(
+                    "<a href='" + Url.Action("Edit") + "/#=Id#' class='k-button k-button-md k-rounded-md k-button-solid k-button-solid-base'>Edit</a>").Title("Actions").Width(100);
+            })
+            .Pageable()
+            .Sortable()
+            .DataSource(ds => ds
+                .Ajax()
+                .Read(read => read.Action("Fees_Read", "CertificateFee", new { area = "Certificates" }))
+                .PageSize(20)))
+    </div>
+</div>
+
+<script>
+    function onAddFee() { window.location.href = '@Url.Action("Create", "CertificateFee", new { area = "Certificates" })'; }
+    function onBackFee() { window.location.href = '@Url.Action("Index", "Home", new { area = "Certificates" })'; }
+</script>

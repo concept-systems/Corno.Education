@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Corno.Data.Core;
 using Corno.Data.Corno;
+using Corno.Data.Helpers;
 using Corno.Logger;
 using Corno.Services.Core.Interfaces;
 using Corno.Services.Corno.Interfaces;
@@ -823,9 +824,8 @@ public class ExamServerHelper
 
     public static Tbl_COURSE_PART_MSTR GetNextCoursePart(int lastCoursePartId, ICoreService examService)
     {
-        var coursePart =
-            examService.Tbl_COURSE_PART_MSTR_Repository.Get(cp => cp.Num_PK_COPRT_NO == lastCoursePartId)
-                .FirstOrDefault();
+        var coursePart = examService.Tbl_COURSE_PART_MSTR_Repository.Get(cp => 
+                cp.Num_PK_COPRT_NO == lastCoursePartId).FirstOrDefault();
 
         // Get Num_COPRT_SEQ_NO for last course part from Tbl_COURSE_PART_MSTR
         if (coursePart?.Num_COPRT_SEQ_NO == null) return null;
@@ -837,9 +837,9 @@ public class ExamServerHelper
         // Get course part for next sequence no from Tbl_COURSE_PART_MSTR
         var nextSequenceNo = lastSequenceNo + 1;
         var nextCoursePart =
-            examService.Tbl_COURSE_PART_MSTR_Repository.Get(
-                    cp => cp.Num_FK_CO_CD == coursePart.Num_FK_CO_CD && cp.Num_COPRT_SEQ_NO == nextSequenceNo)
-                .FirstOrDefault();
+            examService.Tbl_COURSE_PART_MSTR_Repository.Get(cp => 
+                    cp.Num_FK_CO_CD == coursePart.Num_FK_CO_CD && 
+                    cp.Num_COPRT_SEQ_NO == nextSequenceNo).FirstOrDefault();
 
         if (nextCoursePart is { Chr_DELETE_FLG: "Y" })
             nextCoursePart = GetNextCoursePart(nextCoursePart.Num_PK_COPRT_NO, examService);
@@ -957,10 +957,10 @@ public class ExamServerHelper
                     feeStructure.StatementOfMarksFee = (double)fee.FEE_AMOUNT;
                     break;
                 case 4:
-                    feeStructure.CertificateOfPassingFee = 0;
+                    /*feeStructure.CertificateOfPassingFee = 0;
                     var nextCoursePart = GetNextCoursePart(coursePartId, examService);
-                    if (null == nextCoursePart)
-                        feeStructure.CertificateOfPassingFee = (double)fee.FEE_AMOUNT;
+                    if (null == nextCoursePart)*/
+                        feeStructure.CertificateOfPassingFee = (double)fee.FEE_AMOUNT.ToDouble();
                     break;
                 case 5:
                     feeStructure.PracticalFee = (double)fee.FEE_AMOUNT;
@@ -1049,9 +1049,9 @@ public class ExamServerHelper
                     break;
                 case 4:
                     feeStructure.CertificateOfPassingFee = 0;
-                    var nextCoursePart = GetNextCoursePart(coursePartId, examService);
-                    if (null == nextCoursePart)
-                        feeStructure.CertificateOfPassingFee = (double)fee.FEE_AMOUNT;
+                    /*var nextCoursePart = GetNextCoursePart(coursePartId, examService);
+                    if (null == nextCoursePart)*/
+                        feeStructure.CertificateOfPassingFee = (double)fee.FEE_AMOUNT.ToDouble();
                     break;
                 case 5:
                     feeStructure.PracticalFee = (double)fee.FEE_AMOUNT;
@@ -1090,7 +1090,7 @@ public class ExamServerHelper
         if (null == environmentSetting)
             throw new Exception("Instance No. " + instanceId + " is not created in EnvironmentSetting Table.");*/
         var environmentSetting = cornoService.EnvironmentSettingRepository
-            .Get(i => i.Status == "A").LastOrDefault();
+            .Get(i => i.Status == "A").ToList().LastOrDefault();
         if (null == environmentSetting)
             throw new Exception("Environment settings is not available for status 'A'.");
 

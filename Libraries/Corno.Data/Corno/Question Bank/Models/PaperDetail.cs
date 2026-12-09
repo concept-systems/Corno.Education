@@ -57,7 +57,10 @@ public class PaperDetail : BaseModel
         SerialNo = other.SerialNo;
         Code = other.Code;
 
+        QuestionId = other.QuestionId;
+        SectionNo = other.SectionNo;
         QuestionNo = other.QuestionNo;
+        QuestionTypeId = other.QuestionTypeId;
         ChapterId = other.ChapterId;
         DifficultyLevel = other.DifficultyLevel;
         LearningPriorityId = other.LearningPriorityId;

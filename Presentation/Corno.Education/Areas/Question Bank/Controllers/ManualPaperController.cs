@@ -38,6 +38,7 @@ public class ManualPaperController : CornoController
         _subjectService = subjectService;
         _miscMasterService = miscMasterService;
         _paperService = Bootstrapper.Get<IPaperService>();
+        _questionService = Bootstrapper.Get<IQuestionService>();
 
         const string viewPath = "~/Areas/question bank/views/ManualPaper/";
         _createPath = $"{viewPath}/Create.cshtml";
@@ -52,6 +53,7 @@ public class ManualPaperController : CornoController
     #region -- Data Members --
 
     private readonly IPaperService _paperService;
+    private readonly IQuestionService _questionService;
     private readonly IRichEditDocumentService _richEditDocumentService;
     private readonly ISubjectService _subjectService;
     private readonly IMiscMasterService _miscMasterService;
@@ -158,6 +160,21 @@ public class ManualPaperController : CornoController
             paperDetail.DocumentContent = docBytes;
             paperDetail.DifficultyLevel = paper.DifficultyLevel;
             paperDetail.CoNo = paper.CoNo;
+
+            var otherDescriptions = existing.PaperDetails
+                .Where(d => d.Id != paperDetail.Id && !string.IsNullOrWhiteSpace(d.Description))
+                .Select(d => d.Description);
+            _questionService.EnsureNotDuplicateInPaper(htmlContent, otherDescriptions);
+
+            var questionForBankCheck = new Question
+            {
+                Id = paperDetail.QuestionId,
+                SubjectId = existing.SubjectId,
+                Description = htmlContent
+            };
+            _questionService.EnsureQuestionIsNotDuplicate(
+                questionForBankCheck,
+                isEdit: (paperDetail.QuestionId ?? 0) > 0);
 
             var plainText = _richEditDocumentService.ConvertByteArrayToPlainText(paperDetail.DocumentContent);
             paperDetail.Taxonomy = _paperService.GetTaxonomy(plainText);
@@ -300,15 +317,28 @@ public class ManualPaperController : CornoController
 
         try
         {
+            LogHandler.LogInfo(
+                $"[ManualPaperController.GetQuestions] Started. User='{User.Identity.Name}', IncomingInstanceId={paper.InstanceId}, FacultyId={paper.FacultyId}, CourseId={paper.CourseId}, CoursePartId={paper.CoursePartId}, BranchId={paper.BranchId}, SubjectId={paper.SubjectId}, PaperCategoryId={paper.PaperCategoryId}");
+
             // Get all Structure subjects
             if ((paper.InstanceId ?? 0) <= 0)
                 paper.InstanceId = (Session[User.Identity.Name] as SessionData)?.InstanceId;
+
+            LogHandler.LogInfo(
+                $"[ManualPaperController.GetQuestions] Resolved InstanceId={paper.InstanceId}");
+
             paper = _paperService.GetQuestions(paper);
+
+            LogHandler.LogInfo(
+                $"[ManualPaperController.GetQuestions] Generated paper structure. PaperDetailsCount={paper.PaperDetails?.Count ?? 0}, NoOfSections={paper.NoOfSections}, NoOfQuestions={paper.NoOfQuestions}, MaxMarks={paper.MaxMarks}");
 
             ModelState.Clear();
         }
         catch (Exception exception)
         {
+            LogHandler.LogInfo(
+                $"[ManualPaperController.GetQuestions] Failed. InstanceId={paper.InstanceId}, SubjectId={paper.SubjectId}, PaperCategoryId={paper.PaperCategoryId}, QuestionDetailsCount={paper.PaperDetails?.Count ?? 0}. Error={exception.Message}");
+            LogHandler.LogError(exception);
             HandleControllerException(exception);
         }
 
@@ -394,15 +424,7 @@ public class ManualPaperController : CornoController
 
         try
         {
-            var existing = _paperService.GetById(paper.Id);
-            if (null == existing)
-                throw new Exception("Question paper is either not available or already drawn.");
-
-            if (existing.PaperDetails.Any(d => null == d.DocumentContent || d.DocumentContent?.Length <= 0))
-                throw new Exception("Paper is not yet completed. Please, complete it and then draw it");
-
-            existing.Status = StatusConstants.Drawn;
-            _paperService.UpdateAndSave(existing);
+            _paperService.DrawPaper(paper.Id ?? 0, requireDocumentContent: true);
 
             return RedirectToAction("Index");
         }
@@ -433,32 +455,25 @@ public class ManualPaperController : CornoController
 
         try
         {
-            var documentServer = _paperService.DrawRichEdit(paper);
-
-            // Export to PDF in memory
-            using var pdfStream = new MemoryStream();
-            var options = new PdfExportOptions();
-            documentServer.ExportToPdf(pdfStream, options);
-            pdfStream.Seek(0, SeekOrigin.Begin);
-
-            ViewBag.PdfBytes = pdfStream.ToArray();
-            return View(_previewPath);
-
-            /*// Download as pdf
-            var bytes = ConvertToPdf(document);
-            //Send the File to Download.
-            //return File(bytes, "application/octet-stream", "Paper.pdf");
-            ViewBag.PdfBytes = bytes;
-            return View(_previewPath);*/
-
-            /*// Show in HTML
-            var htmlContent = ConvertToHtml(document);
-            ViewBag.HtmlContent = htmlContent;
-            return View(_previewPath);*/
+            ViewBag.PdfBytes = _paperService.ExportPaperPdf(paper.Id ?? 0, compactSpacing: true);
+            ViewBag.DownloadFileName = _paperService.GetPaperExportFileName(paper.Id ?? 0);
+            return View(_previewPath, paper);
         }
         catch (Exception exception)
         {
             HandleControllerException(exception);
+        }
+
+        if (paper?.Id > 0 && ViewBag.DownloadFileName == null)
+        {
+            try
+            {
+                ViewBag.DownloadFileName = _paperService.GetPaperExportFileName(paper.Id.Value);
+            }
+            catch
+            {
+                // Keep view fallback "Paper" if metadata lookup fails.
+            }
         }
 
         paper.PaperDetails.ForEach(d => d.QuestionTypeName =
@@ -495,62 +510,7 @@ public class ManualPaperController : CornoController
 
         try
         {
-            var existing = _paperService.GetById(paper.Id);
-            if (null == existing)
-                throw new Exception("Question paper is either not available or already drawn.");
-            var subject = _subjectService.GetById(existing.SubjectId);
-            if (null == subject)
-                throw new Exception("Subject is not available.");
-            var allTaxonomies = _miscMasterService.Get(p =>
-                p.MiscType == MiscConstants.Taxonomy, p => p).ToList();
-            var analysisDto = new AnalysisDto
-            {
-                Id = paper.Id ?? 0,
-                DifficultyDtos = existing.PaperDetails
-                    .GroupBy(g => g.DifficultyLevel)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var difficultyLevel = (DifficultyLevel)(first.DifficultyLevel ?? 1);
-                        return new AnalysisDifficultyDto
-                        {
-                            DifficultyLevelId = (int)difficultyLevel,
-                            DifficultyLevelName = difficultyLevel.ToString(),
-                            Count = g.Count(),
-                            Percentage = g.Count() * 100.ToDouble() / existing.PaperDetails.Count
-                        };
-                    }).ToList(),
-                TaxonomyDtos = allTaxonomies
-                    .GroupBy(g => g.SerialNo)
-                    .Select(g =>
-                    {
-                        var first = g.First();
-                        var appliedCount = existing.PaperDetails.Count(p => p.Taxonomy == first.SerialNo);
-                        return new AnalysisTaxonomyDto
-                        {
-                            SerialNo = first.SerialNo ?? 0,
-                            TaxonomyName = first.Code,
-                            Count = appliedCount,
-                            Percentage = appliedCount * 100.ToDouble() / existing.PaperDetails.Count
-                        };
-                    }).ToList(),
-                ChapterDtos = subject.SubjectChapterDetails
-                .GroupBy(g => g.SerialNo)
-                .Select(g =>
-                {
-                    var first = g.First();
-                    var appliedCount = existing.PaperDetails.Count(p => p.ChapterId == first.SerialNo);
-                    return new AnalysisChapterDto
-                    {
-                        SerialNo = first.SerialNo ?? 0,
-                        ChapterName = first.Name,
-                        Count = appliedCount,
-                        Percentage = (appliedCount * 100).ToDouble() / existing.PaperDetails.Count
-                    };
-                }).ToList()
-
-            };
-
+            var analysisDto = _paperService.BuildAnalysis(paper.Id ?? 0);
             return View(_analysisPath, analysisDto);
         }
         catch (Exception exception)

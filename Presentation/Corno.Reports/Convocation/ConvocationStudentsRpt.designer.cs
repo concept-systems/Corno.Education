@@ -597,7 +597,7 @@ namespace Corno.Reports.Convocation
             // 
             // pictureBox
             // 
-            this.pictureBox.MimeType = "";
+            this.pictureBox.MimeType = "= Fields.PhotoMimeType";
             this.pictureBox.Name = "pictureBox";
             this.pictureBox.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1.354D), Telerik.Reporting.Drawing.Unit.Cm(3.096D));
             this.pictureBox.Sizing = Telerik.Reporting.Drawing.ImageSizeMode.Stretch;

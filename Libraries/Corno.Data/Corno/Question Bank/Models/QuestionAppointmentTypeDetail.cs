@@ -12,6 +12,7 @@ public class QuestionAppointmentTypeDetail : BaseModel
 
     public int? PaperCategoryId { get; set; }
     public int? QuestionTypeId { get; set; }
+    public int? StaffId { get; set; }
     public int? QuestionCount { get; set; }
     public int? CompletedCount { get; set; }
 
@@ -30,6 +31,7 @@ public class QuestionAppointmentTypeDetail : BaseModel
 
         PaperCategoryId = other.PaperCategoryId;
         QuestionTypeId = other.QuestionTypeId;
+        StaffId = other.StaffId;
         QuestionCount = other.QuestionCount;
         CompletedCount = other.CompletedCount;
         

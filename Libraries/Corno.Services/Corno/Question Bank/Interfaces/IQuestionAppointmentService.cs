@@ -1,4 +1,5 @@
 ﻿using Corno.Data.Corno.Question_Bank;
+using Corno.Data.Corno.Paper_Setting.Models;
 using Corno.Data.Corno.Question_Bank.Dtos;
 using Corno.Data.Corno.Question_Bank.Models;
 using Corno.Services.Corno.Interfaces;
@@ -12,4 +13,6 @@ public interface IQuestionAppointmentService : IMainService<QuestionAppointment>
     void GetStaffs(QuestionAppointmentDto dto);
     void UpdateCompletedCount(Question question, int instanceId);
     void SendEmailSms(QuestionAppointmentDto dto, string type);
+    QuestionAppointment SyncFromPaperAppointment(Appointment paperAppointment);
+    int GetStaffQuestionCount(Appointment paperAppointment, int staffId);
 }

@@ -20,7 +20,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetColleges", "University");
+                      read.Action("GetColleges", "University", new {area = ""});
                   })
                       .ServerFiltering(true);
               })
@@ -43,7 +43,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetCentersByCollege", "University")
+                      read.Action("GetCentersByCollege", "University", new {area = ""})
                           .Data("filterCentre");
                   })
                       .ServerFiltering(true);
@@ -79,7 +79,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetCourseTypesByCollege", "University")
+                      read.Action("GetCourseTypesByCollege", "University", new {area = ""})
                           .Data("filterCourseTypes");
                   })
                       .ServerFiltering(true);
@@ -113,7 +113,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetAllCoursesByCollegeAndCourseType", "University")
+                      read.Action("GetAllCoursesByCollegeAndCourseType", "University", new { area = "" })
                           .Data("filterCourses");
                   })
                       .ServerFiltering(true);

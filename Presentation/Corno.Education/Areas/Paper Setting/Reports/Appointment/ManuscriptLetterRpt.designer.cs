@@ -99,6 +99,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox11,
             this.textBox8});
             this.detail.Name = "detail";
+            this.detail.Style.Font.Name = "Segoe UI";
+            this.detail.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.detail.Style.Visible = true;
             // 
             // htmlTextBox1
@@ -106,6 +108,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.htmlTextBox1.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.htmlTextBox1.Name = "htmlTextBox1";
             this.htmlTextBox1.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(3.8D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.htmlTextBox1.Style.Font.Name = "Segoe UI";
+            this.htmlTextBox1.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.htmlTextBox1.Value = "To,";
             // 
             // textBox3
@@ -114,6 +118,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox3.Name = "textBox3";
             this.textBox3.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(3.8D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox3.Style.Font.Bold = true;
+            this.textBox3.Style.Font.Name = "Segoe UI";
+            this.textBox3.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox3.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox3.Value = "= Fields.StaffName";
             // 
@@ -122,6 +128,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox1.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(0.8D));
             this.textBox1.Name = "textBox1";
             this.textBox1.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(3.8D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
+            this.textBox1.Style.Font.Name = "Segoe UI";
+            this.textBox1.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox1.Value = "= Fields.StaffAddress";
             // 
             // textBox21
@@ -130,8 +138,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox21.Name = "textBox21";
             this.textBox21.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.5D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox21.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.None;
-            this.textBox21.Style.Font.Name = "Arial";
-            this.textBox21.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox21.Style.Font.Name = "Segoe UI";
+            this.textBox21.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox21.Style.Font.Underline = false;
             this.textBox21.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox21.StyleName = "Office.TableBody";
@@ -144,8 +152,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox18.Name = "textBox18";
             this.textBox18.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.868D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox18.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.None;
-            this.textBox18.Style.Font.Name = "Arial";
-            this.textBox18.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox18.Style.Font.Name = "Segoe UI";
+            this.textBox18.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox18.Style.Font.Underline = false;
             this.textBox18.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Left;
             this.textBox18.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
@@ -154,9 +162,11 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             // 
             // htmlTextBox3
             // 
-            this.htmlTextBox3.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(3.13D));
+            this.htmlTextBox3.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(3.4D));
             this.htmlTextBox3.Name = "htmlTextBox3";
             this.htmlTextBox3.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(7.2D), Telerik.Reporting.Drawing.Unit.Inch(0.827D));
+            this.htmlTextBox3.Style.Font.Name = "Segoe UI";
+            this.htmlTextBox3.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.htmlTextBox3.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Justify;
             this.htmlTextBox3.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.htmlTextBox3.Value = resources.GetString("htmlTextBox3.Value");
@@ -165,7 +175,9 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             // 
             this.textBox19.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(1.4D));
             this.textBox19.Name = "textBox19";
-            this.textBox19.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(7.268D), Telerik.Reporting.Drawing.Unit.Inch(0.6D));
+            this.textBox19.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(7.268D), Telerik.Reporting.Drawing.Unit.Inch(0.7D));
+            this.textBox19.Style.Font.Name = "Segoe UI";
+            this.textBox19.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox19.Style.Font.Underline = false;
             this.textBox19.StyleName = "";
             this.textBox19.Value = resources.GetString("textBox19.Value");
@@ -176,8 +188,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox6.Name = "textBox6";
             this.textBox6.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(4.93D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox6.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.None;
-            this.textBox6.Style.Font.Name = "Arial";
-            this.textBox6.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox6.Style.Font.Name = "Segoe UI";
+            this.textBox6.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox6.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox6.StyleName = "Office.TableBody";
             this.textBox6.Value = "= Fields.OutWardNo";
@@ -193,6 +205,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.pictureBox3.Name = "pictureBox3";
             this.pictureBox3.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Cm(2.921D), Telerik.Reporting.Drawing.Unit.Cm(2.003D));
             this.pictureBox3.Sizing = Telerik.Reporting.Drawing.ImageSizeMode.Stretch;
+            this.pictureBox3.Style.Font.Name = "Segoe UI";
+            this.pictureBox3.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.pictureBox3.Value = "";
             // 
             // textBox49
@@ -200,8 +214,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox49.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(4.49D), Telerik.Reporting.Drawing.Unit.Inch(4.7D));
             this.textBox49.Name = "textBox49";
             this.textBox49.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.768D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
-            this.textBox49.Style.Font.Name = "Arial";
-            this.textBox49.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox49.Style.Font.Name = "Segoe UI";
+            this.textBox49.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox49.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox49.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox49.Value = "Yours faithfully,";
@@ -212,8 +226,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox50.Name = "textBox50";
             this.textBox50.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.768D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox50.Style.Font.Bold = true;
-            this.textBox50.Style.Font.Name = "Arial";
-            this.textBox50.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox50.Style.Font.Name = "Segoe UI";
+            this.textBox50.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox50.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox50.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox50.Value = "Controller of Examinations I/C";
@@ -223,6 +237,8 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox4.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(4.606D), Telerik.Reporting.Drawing.Unit.Inch(4.95D));
             this.textBox4.Name = "textBox4";
             this.textBox4.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.594D), Telerik.Reporting.Drawing.Unit.Inch(0.542D));
+            this.textBox4.Style.Font.Name = "Segoe UI";
+            this.textBox4.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox4.Value = "";
             // 
             // textBox5
@@ -230,39 +246,45 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             this.textBox5.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(5.807D));
             this.textBox5.Name = "textBox5";
             this.textBox5.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.768D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
-            this.textBox5.Style.Font.Name = "Arial";
-            this.textBox5.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(10D);
+            this.textBox5.Style.Font.Name = "Segoe UI";
+            this.textBox5.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox5.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Left;
             this.textBox5.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox5.Value = resources.GetString("textBox5.Value");
             // 
             // textBox35
             // 
-            this.textBox35.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.8D));
+            this.textBox35.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(3.1D));
             this.textBox35.Name = "textBox35";
-            this.textBox35.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox35.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
             this.textBox35.Style.Font.Bold = true;
+            this.textBox35.Style.Font.Name = "Segoe UI";
+            this.textBox35.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox35.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox35.StyleName = "";
-            this.textBox35.Value = "= Fields.SetsToBeDrawn + \" sets of question papers for \" + Fields.Subject.Name + \"" +
-    " each\"";
+            this.textBox35.Value = "= Fields.SetsToBeDrawn + \" set/s of question paper/s for \" + Fields.Subject.Name " +
+    "+ \" each\"";
             // 
             // textBox34
             // 
-            this.textBox34.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.6D));
+            this.textBox34.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.8D));
             this.textBox34.Name = "textBox34";
-            this.textBox34.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox34.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
             this.textBox34.Style.Font.Bold = true;
+            this.textBox34.Style.Font.Name = "Segoe UI";
+            this.textBox34.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox34.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox34.StyleName = "";
             this.textBox34.Value = "= Fields.Subject.Name";
             // 
             // textBox33
             // 
-            this.textBox33.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.4D));
+            this.textBox33.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.5D));
             this.textBox33.Name = "textBox33";
-            this.textBox33.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox33.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
             this.textBox33.Style.Font.Bold = true;
+            this.textBox33.Style.Font.Name = "Segoe UI";
+            this.textBox33.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox33.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox33.StyleName = "";
             this.textBox33.Value = "= Fields.CoursePart.Name + \" (\" +  Fields.Instance.Name + \")\"";
@@ -271,35 +293,43 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             // 
             this.textBox32.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(2.2D));
             this.textBox32.Name = "textBox32";
-            this.textBox32.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox32.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(6.2D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
             this.textBox32.Style.Font.Bold = true;
+            this.textBox32.Style.Font.Name = "Segoe UI";
+            this.textBox32.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox32.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox32.StyleName = "";
             this.textBox32.Value = "= Fields.Course.Name";
             // 
             // textBox14
             // 
-            this.textBox14.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.8D));
+            this.textBox14.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(3.1D));
             this.textBox14.Name = "textBox14";
-            this.textBox14.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox14.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
+            this.textBox14.Style.Font.Name = "Segoe UI";
+            this.textBox14.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox14.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox14.StyleName = "";
             this.textBox14.Value = "Sets :";
             // 
             // textBox13
             // 
-            this.textBox13.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.6D));
+            this.textBox13.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.8D));
             this.textBox13.Name = "textBox13";
-            this.textBox13.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox13.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
+            this.textBox13.Style.Font.Name = "Segoe UI";
+            this.textBox13.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox13.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox13.StyleName = "";
             this.textBox13.Value = "Subject :";
             // 
             // textBox11
             // 
-            this.textBox11.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.4D));
+            this.textBox11.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.5D));
             this.textBox11.Name = "textBox11";
-            this.textBox11.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox11.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
+            this.textBox11.Style.Font.Name = "Segoe UI";
+            this.textBox11.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox11.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox11.StyleName = "";
             this.textBox11.Value = "Examination :";
@@ -308,7 +338,9 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Appointment
             // 
             this.textBox8.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(2.2D));
             this.textBox8.Name = "textBox8";
-            this.textBox8.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox8.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.3D));
+            this.textBox8.Style.Font.Name = "Segoe UI";
+            this.textBox8.Style.Font.Size = Telerik.Reporting.Drawing.Unit.Point(8.25D);
             this.textBox8.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox8.StyleName = "";
             this.textBox8.Value = "Programme :";

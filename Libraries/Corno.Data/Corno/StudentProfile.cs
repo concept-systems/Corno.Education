@@ -13,6 +13,7 @@ public class StudentProfile
     public string StudentName { get; set; }
     public string Address { get; set; }
     public string Photo { get; set; }
+    public string AdmissionYear { get; set; }
     public bool MakeDeactive { get; set; }
 
     public ICollection<StudentProfileDetail> StudentProfileDetails { get; set; }

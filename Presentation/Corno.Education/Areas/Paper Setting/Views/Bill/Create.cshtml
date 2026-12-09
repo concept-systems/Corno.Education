@@ -85,6 +85,8 @@
                                 .HtmlAttributes(new { onclick = "submitForm('ShowReport','RemunerationPaidExaminerWise')" });
                             items.Add().Id("unattendedExaminers").Text("Unattended Examiners").Icon("file-report")
                                 .HtmlAttributes(new { onclick = "submitForm('ShowReport','UnattendedExaminers')" });
+                            items.Add().Id("examinerList").Text("Examiner List").Icon("file-report")
+                                .HtmlAttributes(new { onclick = "submitForm('ShowReport','ExaminerList')" });
                         }))
                     @(Html.Kendo().Button()
                         .Name("bill")

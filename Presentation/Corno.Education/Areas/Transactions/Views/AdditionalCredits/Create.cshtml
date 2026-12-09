@@ -171,14 +171,14 @@
             });
         });
 
-        // Submit form when PRN input loses focus
+        @*// Submit form when PRN input loses focus
         $('#prnInput').on('blur', function () {
             console.log("PRN input lost focus");
             var prn = $(this).val().trim();
             if (prn.length === 0) return;
 
             $('#form').submit();
-        });
+        });*@
     });
 
     function onReportClick(e) {

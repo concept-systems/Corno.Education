@@ -8,6 +8,28 @@ public static class RouteConfig
 {
     public static void RegisterRoutes(RouteCollection routes)
     {
+        routes.IgnoreRoute("{resource}.axd/{*pathInfo}");
+        routes.IgnoreRoute("{resource}.aspx/{*pathInfo}");
+        routes.IgnoreRoute("{*allaspx}", new { allaspx = @".*(CrystalImageHandler).*" });
+
+        // Warm-up route
+        routes.MapRoute(
+            name: "Warmup",
+            url: "warmup",
+            defaults: new { controller = "Warmup", action = "Index" }
+        );
+
+        // Default route (non-area controllers only — namespace constraint prevents ambiguity with area HomeControllers)
+        routes.MapRoute(
+            name: "Default",
+            url: "{controller}/{action}/{id}",
+            defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional },
+            namespaces: ["Corno.Education.Controllers"]
+        );
+    }
+
+    /*public static void RegisterRoutes(RouteCollection routes)
+    {
         //var settings = new FriendlyUrlSettings();
         //settings.AutoRedirectMode = RedirectMode.Permanent;
         //routes.EnableFriendlyUrls(settings);
@@ -31,5 +53,5 @@ public static class RouteConfig
         //        defaults: new { action = "Index", id = UrlParameter.Optional }
 
         //);
-    }
+    }*/
 }

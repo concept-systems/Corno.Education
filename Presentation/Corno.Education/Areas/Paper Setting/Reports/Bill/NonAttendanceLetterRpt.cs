@@ -57,12 +57,8 @@ public partial class NonAttendanceLetterRpt : BaseReport
             schedulePredicate = schedulePredicate.And(s => s.BranchId == _appointment.BranchId);
         if ((_appointment.SubjectId ?? 0) > 0)
             schedulePredicate = schedulePredicate.And(s => s.ScheduleDetails.Any(d => d.SubjectId == _appointment.SubjectId));
-        /*if ((_appointment.CategoryId ?? 0) > 0)
-            schedulePredicate = schedulePredicate.And(s => s.CategoryId == _appointment.CategoryId);*/
         schedulePredicate = schedulePredicate.And(s => !practicalCategories.Contains(s.CategoryId ?? 0));
         var schedules = scheduleService.Get(schedulePredicate, p => p).ToList();
-        /*var schedules = (scheduleService.GetQuery() as IEnumerable<Data.Corno.Question_Bank.Schedule>);
-        schedules = schedules.Where(schedulePredicate.Compile());*/
 
         var facultyIds = schedules.Select(ad => ad.FacultyId).Distinct().ToList();
         var collegeIds = schedules.Select(ad => ad.CollegeId).Distinct().ToList();
@@ -83,7 +79,10 @@ public partial class NonAttendanceLetterRpt : BaseReport
             p.AppointmentBillDetails.Count <= 0 && !practicalCategories.Contains(p.CategoryId ?? 0),
             p => p).ToList();
 
-        var dataSource = appointmentService.GetData(appointments, schedules, false).ToList();
+        if ((_appointment.BranchId ?? 0) > 0)
+            appointments = appointments.Where(p => p.BranchId == _appointment.BranchId).ToList();
+
+        var dataSource = appointmentService.GetData(appointments, schedules, false, _appointment.BranchId).ToList();
 
         if (dataSource.Count <= 0)
             return;

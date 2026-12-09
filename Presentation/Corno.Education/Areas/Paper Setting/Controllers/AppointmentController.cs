@@ -10,6 +10,8 @@ using System.Net.Mail;
 using System.Threading.Tasks;
 using System.Web.Mvc;
 using Corno.Data.Corno;
+using Corno.Data.Corno.Question_Bank.Dtos;
+using Corno.Data.Corno.Question_Bank.Models;
 using Corno.Data.Corno.Paper_Setting.Dtos;
 using Corno.Data.Corno.Paper_Setting.Models;
 using Corno.Data.Helpers;
@@ -27,6 +29,8 @@ using Corno.Services.Bootstrapper;
 using Corno.Services.Corno.Admin.Interfaces;
 using Corno.Services.Corno.Masters.Interfaces;
 using Corno.Services.Corno.Paper_Setting.Interfaces;
+using Kendo.Mvc.Extensions;
+using Kendo.Mvc.UI;
 using Corno.Services.Corno.Question_Bank.Interfaces;
 using Corno.Services.Email.Interfaces;
 using Corno.Services.File.Interfaces;
@@ -42,19 +46,21 @@ namespace Corno.Education.Areas.Paper_Setting.Controllers;
 public class AppointmentController : CornoController
 {
     #region -- Static Progress Tracking --
-    private static readonly ConcurrentDictionary<string, TransferProgress> TransferProgressDict = new ConcurrentDictionary<string, TransferProgress>();
+    private static readonly ConcurrentDictionary<string, InstanceTransferProgress> TransferProgressDict = new ConcurrentDictionary<string, InstanceTransferProgress>();
     #endregion
 
     #region -- Constructors --
     public AppointmentController(IAppointmentService appointmentService,
         IEmailService emailService, ISmsService smsService,
-        IUserService userService, IPaperService paperService)
+        IUserService userService, IPaperService paperService,
+        IQuestionAppointmentService questionAppointmentService)
     {
         _appointmentService = appointmentService;
         _emailService = emailService;
         _smsService = smsService;
         _userService = userService;
         _paperService = paperService;
+        _questionAppointmentService = questionAppointmentService;
 
         var path = "~/Areas/paper setting/views/Appointment/";
         _indexPath = $"{path}Index.cshtml";
@@ -71,26 +77,12 @@ public class AppointmentController : CornoController
     private readonly ISmsService _smsService;
     private readonly IUserService _userService;
     private readonly IPaperService _paperService;
+    private readonly IQuestionAppointmentService _questionAppointmentService;
 
     private readonly string _indexPath;
     private readonly string _createPath;
     private readonly string _editPath;
     //private readonly string _billPath;
-    #endregion
-
-    #region -- Progress Tracking Class --
-    private class TransferProgress
-    {
-        public int Total { get; set; }
-        public int Processed { get; set; }
-        public int Transferred { get; set; }
-        public int Skipped { get; set; }
-        public string CurrentSubject { get; set; } = "";
-        public bool IsCompleted { get; set; }
-        public bool HasError { get; set; }
-        public bool IsCancelled { get; set; }
-        public string ErrorMessage { get; set; } = "";
-    }
     #endregion
 
     #region -- Private Methods --
@@ -109,6 +101,61 @@ public class AppointmentController : CornoController
             /*Subject = ConfigurationManager.AppSettings[SettingConstants.ExamLinkEmailSubject],
             Body = ConfigurationManager.AppSettings[SettingConstants.EmailBody],*/
         };
+    }
+
+    private static QuestionAppointmentDto ToQuestionAppointmentDto(QuestionAppointment appointment)
+    {
+        return new QuestionAppointmentDto
+        {
+            Id = appointment.Id ?? 0,
+            InstanceId = appointment.InstanceId,
+            FacultyId = appointment.FacultyId,
+            CollegeId = appointment.CollegeId,
+            CourseId = appointment.CourseId,
+            CoursePartId = appointment.CoursePartId,
+            BranchId = appointment.BranchId,
+            CategoryId = appointment.CategoryId,
+            SubjectId = appointment.SubjectId,
+            SetsToBeDrawn = appointment.SetsToBeDrawn ?? 0,
+            QuestionAppointmentDetailDtos = appointment.QuestionAppointmentDetails.Select(d =>
+                new QuestionAppointmentDetailDto
+                {
+                    Id = d.Id ?? 0,
+                    QuestionAppointmentId = d.QuestionAppointmentId,
+                    StaffId = d.StaffId,
+                    IsSetter = d.IsSetter,
+                    IsChecker = d.IsChecker,
+                    IsModerator = d.IsModerator,
+                    EmailCount = d.EmailCount,
+                    SmsCount = d.SmsCount
+                }).ToList()
+        };
+    }
+
+    private void UpdatePaperSettingEmailCounts(Appointment model)
+    {
+        var existing = _appointmentService.GetExisting(model);
+        if (existing == null)
+            return;
+
+        var categoryId = model.CategoryId ?? 0;
+        foreach (var detail in model.AppointmentDetails)
+        {
+            var isEligible = categoryId == 58
+                ? detail.IsPaperSetter && detail.IsChairman
+                : categoryId == 59 && detail.IsPaperSetter && detail.IsChairman && detail.IsModerator;
+            if (!isEligible)
+                continue;
+
+            var paperDetail = existing.AppointmentDetails.FirstOrDefault(d => d.StaffId == detail.StaffId);
+            if (paperDetail == null)
+                continue;
+
+            paperDetail.EmailCount = (paperDetail.EmailCount ?? 0) + 1;
+            paperDetail.EmailDate = DateTime.Now;
+        }
+
+        _appointmentService.UpdateAndSave(existing);
     }
 
     private string AddUserDetail(ReportModel reportModel, string body)
@@ -420,7 +467,8 @@ public class AppointmentController : CornoController
             if (!ModelState.IsValid)
                 return View(_editPath, model);
 
-            _appointmentService.UpdateAndSave(model);
+            _appointmentService.ValidateFields(model);
+            _appointmentService.Save(model);
 
             return RedirectToAction("Index");
         }
@@ -457,6 +505,35 @@ public class AppointmentController : CornoController
 
         //appointment.EnableHeader = true;
         return View(_createPath, appointment);
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public JsonResult AddStaffSubject(int staffId, int facultyId, int collegeId, int courseId, int coursePartId,
+        int subjectId, bool? isInternal = false)
+    {
+        try
+        {
+            if (staffId <= 0 || facultyId <= 0 || collegeId <= 0 || courseId <= 0 || coursePartId <= 0 ||
+                subjectId <= 0)
+            {
+                return Json(new { success = false, message = "Invalid staff or subject selection." });
+            }
+
+            var added = _appointmentService.AddStaffSubject(staffId, facultyId, collegeId, courseId, coursePartId,
+                subjectId, isInternal);
+
+            if (!added)
+                return Json(new { success = false, message = "Staff not found." });
+
+            return Json(new { success = true, message = "Subject added to staff master." });
+        }
+        catch (Exception exception)
+        {
+            LogHandler.LogError(exception);
+            return Json(new { success = false, message = exception.Message });
+        }
     }
 
     [HttpPost]
@@ -515,7 +592,7 @@ public class AppointmentController : CornoController
                     }
             }
 
-            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty });
+            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty, useQbLayout = true });
         }
         catch (Exception exception)
         {
@@ -539,14 +616,30 @@ public class AppointmentController : CornoController
             // Validate header
             _appointmentService.ValidateEmailHeader(model);
 
-            switch (type)
+            if (model.CategoryId is 58 or 59)
             {
-                case "Email":
-                    SendEmail(model);
-                    break;
-                case "SMS":
-                    SendSms(model);
-                    break;
+                _appointmentService.Save(model);
+
+                var persistedAppointment = _appointmentService.GetPersistedAppointment(model);
+                var syncedAppointment = _questionAppointmentService.SyncFromPaperAppointment(
+                    persistedAppointment ?? model);
+                var dto = ToQuestionAppointmentDto(syncedAppointment);
+                _questionAppointmentService.SendEmailSms(dto, type);
+
+                if (type == "Email")
+                    UpdatePaperSettingEmailCounts(model);
+            }
+            else
+            {
+                switch (type)
+                {
+                    case "Email":
+                        SendEmail(model);
+                        break;
+                    case "SMS":
+                        SendSms(model);
+                        break;
+                }
             }
 
             TempData["Success"] = "Sent successfully.";
@@ -698,12 +791,12 @@ public class AppointmentController : CornoController
         {
             var sessionData = Session[User.Identity.Name] as SessionData;
             if (sessionData == null)
-                return Json(new List<object>(), JsonRequestBehavior.AllowGet);
+                return Json(new List<MasterViewModel>(), JsonRequestBehavior.AllowGet);
 
             var currentInstanceId = sessionData.InstanceId;
             var instanceService = Bootstrapper.Get<IInstanceService>();
-            var instances = instanceService.GetViewModelList(i => 
-                i.Status == StatusConstants.Active && i.Id < currentInstanceId)
+            var instances = instanceService.GetViewModelList(i =>
+                    i.Status == StatusConstants.Active && i.Id < currentInstanceId)
                 .OrderByDescending(i => i.Id)
                 .ToList();
 
@@ -712,7 +805,7 @@ public class AppointmentController : CornoController
         catch (Exception exception)
         {
             LogHandler.LogError(exception);
-            return Json(new List<object>(), JsonRequestBehavior.AllowGet);
+            return Json(new List<MasterViewModel>(), JsonRequestBehavior.AllowGet);
         }
     }
 
@@ -734,15 +827,18 @@ public class AppointmentController : CornoController
 
             // Initialize progress tracking
             var progressKey = $"TransferProgress_{User.Identity.Name}_{DateTime.Now.Ticks}";
-            var progress = new TransferProgress();
+            var progress = new InstanceTransferProgress();
             TransferProgressDict.TryAdd(progressKey, progress);
+
+            var userId = sessionData.UserId;
+            var capturedProgressKey = progressKey;
 
             // Start async transfer (fire and forget)
             Task.Run(() =>
             {
                 try
                 {
-                    TransferAppointmentsAsync(sourceInstanceId, targetInstanceId, sessionData, progressKey);
+                    TransferAppointmentsAsync(sourceInstanceId, targetInstanceId, userId, capturedProgressKey);
                 }
                 catch (Exception ex)
                 {
@@ -765,139 +861,22 @@ public class AppointmentController : CornoController
         }
     }
 
-    private void TransferAppointmentsAsync(int sourceInstanceId, int targetInstanceId, SessionData sessionData, string progressKey)
+    private static void TransferAppointmentsAsync(int sourceInstanceId, int targetInstanceId, string userId, string progressKey)
     {
+        if (!TransferProgressDict.TryGetValue(progressKey, out var progress))
+            return;
+
         try
         {
-            if (!TransferProgressDict.TryGetValue(progressKey, out var progress))
-                return;
-
-            // Get all appointments from source instance with AppointmentDetails
-            var sourceAppointments = _appointmentService.GetQuery()
-                .Where(a => a.InstanceId == sourceInstanceId)
-                .Include(nameof(Appointment.AppointmentDetails))
-                .ToList();
-
-            progress.Total = sourceAppointments.Count;
-
-            if (progress.Total == 0)
-            {
-                progress.IsCompleted = true;
-                return;
-            }
-
-            foreach (var sourceAppointment in sourceAppointments)
-            {
-                // Check for cancellation
-                if (progress.IsCancelled)
-                {
-                    progress.IsCompleted = true;
-                    progress.ErrorMessage = "Transfer was cancelled by user.";
-                    return;
-                }
-
-                progress.Processed++;
-                progress.CurrentSubject = GetSubjectName(sourceAppointment.SubjectId);
-
-                // Check if appointment already exists in target instance
-                var existing = _appointmentService.FirstOrDefault(p =>
-                    (p.InstanceId ?? 0) == targetInstanceId &&
-                    (p.CollegeId ?? 0) == (sourceAppointment.CollegeId ?? 0) &&
-                    (p.CourseId ?? 0) == (sourceAppointment.CourseId ?? 0) &&
-                    (p.CoursePartId ?? 0) == (sourceAppointment.CoursePartId ?? 0) &&
-                    (p.SubjectId ?? 0) == (sourceAppointment.SubjectId ?? 0) &&
-                    (p.CategoryId ?? 0) == (sourceAppointment.CategoryId ?? 0),
-                    a => a);
-
-                if (existing != null)
-                {
-                    progress.Skipped++;
-                    continue;
-                }
-
-                // Create new appointment for target instance
-                var newAppointment = new Appointment
-                {
-                    InstanceId = targetInstanceId,
-                    FacultyId = sourceAppointment.FacultyId,
-                    CollegeId = sourceAppointment.CollegeId,
-                    CourseId = sourceAppointment.CourseId,
-                    CoursePartId = sourceAppointment.CoursePartId,
-                    CourseTypeId = sourceAppointment.CourseTypeId,
-                    BranchId = sourceAppointment.BranchId,
-                    CategoryId = sourceAppointment.CategoryId,
-                    SubjectId = sourceAppointment.SubjectId,
-                    Status = sourceAppointment.Status,
-                    Code = sourceAppointment.Code,
-                    SerialNo = sourceAppointment.SerialNo,
-                    CreatedBy = sessionData.UserId,
-                    CreatedDate = DateTime.Now,
-                    ModifiedBy = sessionData.UserId,
-                    ModifiedDate = DateTime.Now,
-                    AppointmentDetails = new List<AppointmentDetail>()
-                };
-
-                // Copy AppointmentDetails
-                if (sourceAppointment.AppointmentDetails != null && sourceAppointment.AppointmentDetails.Any())
-                {
-                    foreach (var newDetail in sourceAppointment.AppointmentDetails.Select(sourceDetail => new AppointmentDetail
-                             {
-                                 StaffId = sourceDetail.StaffId,
-                                 IsInternal = sourceDetail.IsInternal,
-                                 IsBarred = sourceDetail.IsBarred,
-                                 IsChairman = sourceDetail.IsChairman,
-                                 IsPaperSetter = sourceDetail.IsPaperSetter,
-                                 IsModerator = sourceDetail.IsModerator,
-                                 IsManuscript = sourceDetail.IsManuscript,
-                                 OriginalId = sourceDetail.OriginalId,
-                                 NoOfAttempts = sourceDetail.NoOfAttempts,
-                                 EmailCount = sourceDetail.EmailCount,
-                                 EmailDate = sourceDetail.EmailDate,
-                                 SmsCount = sourceDetail.SmsCount,
-                                 Status = sourceDetail.Status,
-                                 Code = sourceDetail.Code,
-                                 SerialNo = sourceDetail.SerialNo,
-                                 CreatedBy = sessionData.UserId,
-                                 CreatedDate = DateTime.Now,
-                                 ModifiedBy = sessionData.UserId,
-                                 ModifiedDate = DateTime.Now
-                             }))
-                    {
-                        newAppointment.AppointmentDetails.Add(newDetail);
-                    }
-                }
-
-                // Save the new appointment
-                _appointmentService.Save(newAppointment);
-                progress.Transferred++;
-            }
-
-            progress.IsCompleted = true;
+            var appointmentService = Bootstrapper.Get<IAppointmentService>();
+            appointmentService.TransferFromInstance(sourceInstanceId, targetInstanceId, userId, progress);
         }
         catch (Exception ex)
         {
             LogHandler.LogError(ex);
-            if (TransferProgressDict.TryGetValue(progressKey, out var progress))
-            {
-                progress.HasError = true;
-                progress.ErrorMessage = ex.Message;
-                progress.IsCompleted = true;
-            }
-        }
-    }
-
-    private string GetSubjectName(int? subjectId)
-    {
-        if (subjectId == null || subjectId <= 0) return "";
-        try
-        {
-            var subjectService = Bootstrapper.Get<ISubjectService>();
-            var subject = subjectService.GetViewModel(subjectId.Value);
-            return subject?.Name ?? $"Subject ID: {subjectId}";
-        }
-        catch
-        {
-            return $"Subject ID: {subjectId}";
+            progress.HasError = true;
+            progress.ErrorMessage = ex.Message;
+            progress.IsCompleted = true;
         }
     }
 
@@ -929,7 +908,7 @@ public class AppointmentController : CornoController
                 processed = progress.Processed,
                 transferred = progress.Transferred,
                 skipped = progress.Skipped,
-                currentSubject = progress.CurrentSubject,
+                currentSubject = progress.CurrentItem,
                 percent = Math.Round(percent, 2),
                 isCompleted = progress.IsCompleted,
                 hasError = progress.HasError,

@@ -133,6 +133,64 @@ public class EaseBuzzService : BaseService, IEaseBuzzService
         }
 
         return string.Empty;
+    }
+
+    public string GetPaymentLinkUrl(OperationRequest operationRequest)
+    {
+        var transactionId = operationRequest.Get<string>(ModelConstants.TransactionId);
+        var formType = operationRequest.Get<string>(ModelConstants.FormType);
+        var collegeId = operationRequest.Get<string>(ModelConstants.CollegeId);
+        var courseId = operationRequest.Get<string>(ModelConstants.CourseId);
+        var instanceId = operationRequest.Get<string>(ModelConstants.InstanceId);
+        var prn = operationRequest.Get<string>(ModelConstants.PrnNo);
+        var studentName = operationRequest.Get<string>(ModelConstants.StudentName);
+        var email = operationRequest.Get<string>(ModelConstants.Email);
+        var phone = operationRequest.Get<string>(ModelConstants.Mobile);
+        var amount = operationRequest.Get<string>(ModelConstants.Amount);
+        var productInfo = operationRequest.Get<string>(ModelConstants.ProductInfo);
+        var successUrl = operationRequest.Get<string>(ModelConstants.SuccessUrl);
+        var failureUrl = operationRequest.Get<string>(ModelConstants.FailureUrl);
+        var showPaymentMode = operationRequest.Get<string>(ModelConstants.PaymentMode);
+        var splitPayments = operationRequest.Get<string>(ModelConstants.SplitPayments);
+        var subMerchantId = operationRequest.Get<string>(ModelConstants.SubMerchantId);
+        var udf6 = operationRequest.Get<string>("Udf6") ?? string.Empty;
+
+        var dict = new Dictionary<string, string>
+        {
+            { "txnid", transactionId },
+            { "key", _key },
+            { "amount", amount },
+            { "firstname", studentName?.Trim() },
+            { "email", email?.Trim() },
+            { "phone", phone?.Trim() },
+            { "productinfo", productInfo?.Trim() },
+            { "surl", successUrl.Trim() },
+            { "furl", failureUrl.Trim() },
+            { "udf1", prn },
+            { "udf2", collegeId },
+            { "udf3", courseId },
+            { "udf4", instanceId },
+            { "udf5", formType },
+            { "udf6", udf6 },
+            { "udf7", string.Empty },
+            { "udf8", string.Empty },
+            { "udf9", string.Empty },
+            { "udf10", string.Empty },
+            { "show_payment_mode", showPaymentMode?.Trim() }
+        };
+
+        if (splitPayments?.Length > 0)
+            dict.Add("split_payments", splitPayments);
+        if (subMerchantId?.Length > 0)
+            dict.Add("sub_merchant_id", subMerchantId);
+
+        var easeBuzz = new EaseBuzz(_salt, _key, _environment, "false");
+        var result = easeBuzz.InitiatePaymentApi(dict);
+
+        if (Uri.IsWellFormedUriString(result, UriKind.Absolute))
+            return result;
+
+        throw new Exception($"Failed to create payment link: {result}");
 
         //var EasyBuzzRequest = new EasyBuzzRequest
         //{

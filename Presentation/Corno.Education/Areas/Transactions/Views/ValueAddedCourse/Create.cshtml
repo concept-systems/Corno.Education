@@ -75,6 +75,12 @@
                             "value='#= CompletedDate ? kendo.toString(CompletedDate, \"yyyy-MM-dd\") : \"\" #' " +
                             "class='completed-date' />"
                         ).Width(150);
+                    columns.Bound(c => c.GradeObtained).Title("Grade Obtained")
+                        .ClientTemplate(
+                            "<input type='text' name='Subjects[#= index(data)#].GradeObtained' " +
+                            "value='#= GradeObtained || \"\" #' " +
+                            "class='k-textbox' maxlength='10' style='width:100%;' />"
+                        ).Width(120);
                 })
                 .DataSource(dataSource => dataSource
                     .Ajax()
@@ -83,6 +89,7 @@
                         model.Id(m => m.SubjectId);
                         model.Field(m => m.IsCompleted).Editable(true);
                         model.Field(m => m.CompletedDate).Editable(true);
+                        model.Field(m => m.GradeObtained).Editable(true);
                     })
                 )
                 .Events(events => events.DataBound("onLocalGridDataBound"))

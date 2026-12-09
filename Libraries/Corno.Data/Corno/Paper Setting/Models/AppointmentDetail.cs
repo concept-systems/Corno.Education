@@ -48,6 +48,8 @@ public class AppointmentDetail : BaseModel
     [NotMapped]
     public string MobileNo { get; set; }
     [NotMapped]
+    public bool MissingStaffSubject { get; set; }
+    [NotMapped]
     [DisplayName("")]
     public string Group => IsInternal ?? false ? "Internal" : "External";
 

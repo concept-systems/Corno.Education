@@ -45,7 +45,6 @@
                     .AutoBind(false)
                     .DataSource(dataSource => dataSource
                         .Read(read => read.Action("GetTransferInstances", "Appointment", new { area = "Paper Setting" }))
-                        .ServerFiltering(true)
                     ))
             </div>
         </div>
@@ -93,6 +92,21 @@
     var progressBar;
     var transferInProgress = false;
     var progressPollInterval = null;
+    var transferInstancesUrl = '@Url.Action("GetTransferInstances", "Appointment", new { area = "Paper Setting" })';
+
+    function loadTransferInstances() {
+        var instanceComboBox = $("#transferInstanceId").data("kendoComboBox");
+        if (!instanceComboBox) {
+            return;
+        }
+
+        instanceComboBox.value("");
+        $.getJSON(transferInstancesUrl, function (data) {
+            var instances = Array.isArray(data) ? data : (data && data.Data ? data.Data : []);
+            instanceComboBox.setDataSource(instances);
+            instanceComboBox.refresh();
+        });
+    }
 
     $(function () {
         // Initialize Kendo Window
@@ -104,6 +118,9 @@
             height: "auto",
             resizable: false,
             actions: ["Close"],
+            activate: function () {
+                loadTransferInstances();
+            },
             close: function() {
                 // If transfer is in progress, ask for confirmation
                 if (transferInProgress) {
@@ -131,14 +148,13 @@
 
         // Open transfer window button click - use event delegation since button is created dynamically
         $(document).on("click", "#btnOpenTransfer", function () {
-            $("#transferInstanceId").data("kendoComboBox").dataSource.read();
-            $("#transferInstanceId").data("kendoComboBox").value("");
             $("#transferProgress").hide();
             $("#transferMessage").hide();
             $("#transferConfirm").hide();
             progressBar.value(0);
             $("#progressStatus").text("").removeClass("status-success status-error status-info");
             $("#progressDetails").text("").removeClass("details-success details-error");
+
             transferWindow.center().open();
         });
 

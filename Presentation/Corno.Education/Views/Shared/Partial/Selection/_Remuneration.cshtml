@@ -19,7 +19,7 @@
                 columns.Add().Field(ModelConstants.Name).Width("600px");
             })
             .DataSource(dataSource => dataSource
-                .Read(read => read.Action("GetFaculties", "Corno"))
+                .Read(read => read.Action("GetFaculties", "Corno", new { area = "" }))
             ))
     </div>
 </div>
@@ -44,7 +44,7 @@
                 {
                     dataSource.Read(read =>
                     {
-                        read.Action("GetCollegesByFaculty", "Corno").Data("filterCollege");
+                        read.Action("GetCollegesByFaculty", "Corno", new { area = "" }).Data("filterCollege");
                     })
                         .ServerFiltering(true);
                 })
@@ -82,7 +82,7 @@
             })
             .DataSource(dataSource =>
             {
-                dataSource.Read(read => {read.Action("GetCoursesByFacultyAndCollege", "Corno").Data("filterCourses");})
+                dataSource.Read(read => {read.Action("GetCoursesByFacultyAndCollege", "Corno", new { area = "" }).Data("filterCourses");})
                     .ServerFiltering(true);
             })
             .Enable(false)

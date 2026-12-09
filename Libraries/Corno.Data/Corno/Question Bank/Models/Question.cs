@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace Corno.Data.Corno.Question_Bank.Models;
@@ -14,6 +15,7 @@ public class Question : QuestionBankModel
         CoursePartId = 0;
         BranchId = 0;
         PaperCategoryId = 0;
+        QuestionLogs = new List<QuestionLog>();
     }
     #endregion
 
@@ -42,6 +44,8 @@ public class Question : QuestionBankModel
     public double? Marks { get; set; }
     public int? CoNo { get; set; }
     public int? TaxonomySerialNo { get; set; }
+
+    public virtual List<QuestionLog> QuestionLogs { get; set; }
     #endregion
 
     #region -- Methods --

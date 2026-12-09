@@ -117,6 +117,7 @@ public class ValueAddedCourseController : BaseController
                     existing.Num_FK_INST_NO = (short)dto.InstanceId;
                     existing.Chr_IS_COMPLETED = detail.IsCompleted ? "Y" : "N";
                     existing.Dtm_COMPLETED = detail.CompletedDate;
+                    existing.Chr_Grade_Obtained = detail.GradeObtained;
                     existing.Var_USR_NM = User.Identity.Name;
                     _coreService.Tbl_VALUE_ADDED_COURSE_Repository.Update(existing);
                 }
@@ -133,6 +134,7 @@ public class ValueAddedCourseController : BaseController
                         Num_MAX_CREDITS = (short)detail.MaximumCredits,
                         Chr_IS_COMPLETED = detail.IsCompleted ? "Y" : "N",
                         Dtm_COMPLETED = detail.CompletedDate,
+                        Chr_Grade_Obtained = detail.GradeObtained,
                         DELETE_FLG = "N",
                         Var_USR_NM = User.Identity.Name
                     };
@@ -180,6 +182,7 @@ public class ValueAddedCourseController : BaseController
 
                 subjectDto.IsCompleted = record.Chr_IS_COMPLETED == "Y";
                 subjectDto.CompletedDate = record.Dtm_COMPLETED;
+                subjectDto.GradeObtained = record.Chr_Grade_Obtained;
             }
 
             return Json(new { success = true, student = dto }, JsonRequestBehavior.AllowGet);

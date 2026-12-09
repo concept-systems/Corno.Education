@@ -1,0 +1,28 @@
+@using System.Linq
+@using System.Web.Mvc
+@model Corno.Data.Corno.Certificates.CertificateFee
+@using Corno.Education.Areas.Certificates.Config
+@{
+    ViewBag.Title = "Edit Certificate Fee";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Edit Certificate Fee</h2>
+
+@using (Html.BeginForm("Edit", "CertificateFee", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <div class="form-group">
+        <label>Certificate Type</label>
+        @Html.DropDownListFor(m => m.FormType, Enum.GetValues(typeof(CertificateType)).Cast<CertificateType>()
+            .Select(t => new SelectListItem { Value = ((int)t).ToString(), Text = CertificateTypeHelper.GetDisplayName(t) }),
+            new { @class = "form-control" })
+    </div>
+    <div class="form-group">
+        <label>Fee (Rs.)</label>
+        @Html.TextBoxFor(m => m.Fee, new { @class = "form-control", type = "number", step = "0.01" })
+    </div>
+    <button type="submit" class="btn btn-primary">Update</button>
+    <a href="@Url.Action("Index")" class="btn btn-default">Cancel</a>
+}

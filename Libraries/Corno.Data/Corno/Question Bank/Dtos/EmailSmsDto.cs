@@ -2,6 +2,9 @@
 
 public class EmailSmsDto
 {
+    public int? AppointmentId { get; set; }
+    public int? CourseId { get; set; }
+    public int? CoursePartId { get; set; }
     public string InstanceName { get; set; }
     public string CourseName { get; set; }
     public string CoursePartCode { get; set; }

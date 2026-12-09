@@ -23,7 +23,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetCourseTypes", "University");
+                    read.Action("GetCourseTypes", "University", new { area = "" });
                 });
             }))
     </div>
@@ -47,7 +47,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetAllCoursesByCourseType", "University")
+                      read.Action("GetAllCoursesByCourseType", "University", new { area = "" })
                           .Data("filterCourses");
                   })
                       .ServerFiltering(true);
@@ -84,7 +84,7 @@
               {
                   source.Read(read =>
                   {
-                      read.Action("GetCoursePartsByCourse", "University")
+                      read.Action("GetCoursePartsByCourse", "University", new { area = "" })
                           .Data("filterCourseParts");
                   })
                       .ServerFiltering(true);
@@ -121,7 +121,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetSubjectsByCoursePart", "University")
+                    read.Action("GetSubjectsByCoursePart", "University", new { area = "" })
                         .Data("filterSubjects");
                 })
                     .ServerFiltering(true);
@@ -159,7 +159,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetTheoryCategories", "University")
+                    read.Action("GetTheoryCategories", "University", new { area = "" })
                         .Data("filterCategories");
                 }).ServerFiltering(true);
             })
@@ -197,7 +197,7 @@
             {
                 source.Read(read =>
                 {
-                    read.Action("GetPapersByCategory", "University")
+                    read.Action("GetPapersByCategory", "University", new { area = "" })
                         .Data("filterPapers");
                 }).ServerFiltering(true);
             })

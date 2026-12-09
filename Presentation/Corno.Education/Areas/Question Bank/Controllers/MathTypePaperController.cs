@@ -39,6 +39,7 @@ public class MathTypePaperController : CornoController
         _subjectService = subjectService;
         _miscMasterService = miscMasterService;
         _paperService = Bootstrapper.Get<IPaperService>();
+        _questionService = Bootstrapper.Get<IQuestionService>();
 
         const string viewPath = "~/Areas/question bank/views/MathTypePaper/";
         _createPath = $"{viewPath}/Create.cshtml";
@@ -53,6 +54,7 @@ public class MathTypePaperController : CornoController
     #region -- Data Members --
 
     private readonly IPaperService _paperService;
+    private readonly IQuestionService _questionService;
     private readonly IRichEditDocumentService _richEditDocumentService;
     private readonly ISubjectService _subjectService;
     private readonly IMiscMasterService _miscMasterService;
@@ -331,6 +333,21 @@ public class MathTypePaperController : CornoController
             var paperDetail = existing.PaperDetails.FirstOrDefault(d => d.SerialNo == dto.QuestionSerialNo);
             if (null != paperDetail && !string.IsNullOrEmpty(dto.Content))
             {
+                var otherDescriptions = existing.PaperDetails
+                    .Where(d => d.Id != paperDetail.Id && !string.IsNullOrWhiteSpace(d.Description))
+                    .Select(d => d.Description);
+                _questionService.EnsureNotDuplicateInPaper(dto.Content, otherDescriptions);
+
+                var questionForBankCheck = new Question
+                {
+                    Id = paperDetail.QuestionId,
+                    SubjectId = existing.SubjectId,
+                    Description = dto.Content
+                };
+                _questionService.EnsureQuestionIsNotDuplicate(
+                    questionForBankCheck,
+                    isEdit: (paperDetail.QuestionId ?? 0) > 0);
+
                 paperDetail.Description = dto.Content;
                 paperDetail.DocumentContent = Encoding.UTF8.GetBytes(dto.Content); //_richEditDocumentService.ConvertHtmlToByteArray(dto.Content);
                 paperDetail.DifficultyLevel = dto.DifficultyLevel;
@@ -508,20 +525,25 @@ public class MathTypePaperController : CornoController
             ViewBag.PdfBytes = pdfBytes;
             return View(_previewPath);*/
 
-            var documentServer = _paperService.DrawRichEdit(paper);
-
-            // Export to PDF in memory
-            using var pdfStream = new MemoryStream();
-            var options = new PdfExportOptions();
-            documentServer.ExportToPdf(pdfStream, options);
-            pdfStream.Seek(0, SeekOrigin.Begin);
-
-            ViewBag.PdfBytes = pdfStream.ToArray();
-            return View(_previewPath);
+            ViewBag.PdfBytes = _paperService.ExportPaperPdf(paper.Id ?? 0, compactSpacing: true);
+            ViewBag.DownloadFileName = _paperService.GetPaperExportFileName(paper.Id ?? 0);
+            return View(_previewPath, paper);
         }
         catch (Exception exception)
         {
             HandleControllerException(exception);
+        }
+
+        if (paper?.Id > 0 && ViewBag.DownloadFileName == null)
+        {
+            try
+            {
+                ViewBag.DownloadFileName = _paperService.GetPaperExportFileName(paper.Id.Value);
+            }
+            catch
+            {
+                // Keep view fallback "Paper" if metadata lookup fails.
+            }
         }
 
         paper.PaperDetails.ForEach(d => d.QuestionTypeName =

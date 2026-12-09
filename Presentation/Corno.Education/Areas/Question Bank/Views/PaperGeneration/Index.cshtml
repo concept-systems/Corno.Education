@@ -1,7 +1,10 @@
+@using Corno.Education.Helpers
 @using Corno.Globals.Constants
 @using Kendo.Mvc.UI
 @using Corno.Data.ViewModels.PaperGeneration
 @model PaperGenerationIndexViewModel
+
+@Html.AntiForgeryToken()
 
 @if (TempData["Error"] != null)
 {
@@ -44,72 +47,44 @@
         </div>
         <div class="k-card-body">
             <div class="form-group row">
-                <div class="col-md-12">
-                    <h4>Appointed Subjects</h4>
-                    @(Html.Kendo().Grid<AppointedSubjectViewModel>()
-                        .Name("gridAppointedSubjects")
-                        .HtmlAttributes(new { style = "width: 100%;" })
-                        .ToolBar(toolbar => toolbar.Search())
-                        .Pageable(pageable => pageable
-                            .ButtonCount(5)
-                            .PageSizes(new[] { 5, 10, 20, 50, 100 }))
-                        .Scrollable(scroll => scroll.Virtual(true))
-                        .Filterable(f => f.Mode(GridFilterMode.Row))
-                        .Resizable(resize => resize.Columns(true))
-                        .Height(300)
-                        .Columns(columns =>
-                        {
-                            columns.Bound(m => m.SubjectName).Title("Subject").Width(200);
-                            columns.Bound(m => m.FacultyName).Title("Faculty").Width(150);
-                            columns.Bound(m => m.CourseName).Title("Course").Width(150);
-                            columns.Bound(m => m.CoursePartName).Title("Course Part").Width(150);
-                            columns.Bound(m => m.BranchName).Title("Branch").Width(150);
-                            columns.Bound(m => m.SetsToBeDrawn).Title("Sets").Width(80).HtmlAttributes(new { @class = "k-text-center" });
-                        })
-                        .DataSource(dataSource => dataSource
-                            .Ajax()
-                            .PageSize(20)
-                            .Read(read => read.Action("ReadAppointedSubjects", "PaperGeneration", new { area = "Question Bank" }))
-                        ))
-                </div>
-            </div>
-            <div class="form-group row" style="margin-top: 20px;">
-                <div class="col-md-12">
+                <div style="overflow-x: auto;">
                     <h4>Generated Papers</h4>
                     @(Html.Kendo().Grid<GeneratedPaperViewModel>()
                         .Name("gridPapers")
-                        .HtmlAttributes(new { style = "width: 100%;" })
+                        .HtmlAttributes(new { style = "width: auto;text-align:center" })
                         .ToolBar(toolbar => toolbar.Search())
                         .Pageable(pageable => pageable
                             .ButtonCount(5)
-                            .PageSizes(new[] { 5, 10, 20, 50, 100 }))
+                            .PageSizes(new[] { 5, 10, 20, 50, 100, 500, 1000 }))
                         .Scrollable(scroll => scroll.Virtual(true))
                         .Filterable(f => f.Mode(GridFilterMode.Row))
                         .Resizable(resize => resize.Columns(true))
-                        .Height(400)
+                        .PersistSelection()
+                        .Reorderable(r => r.Columns(true))
+                        .ColumnMenu(s => s.Sortable(true))
+                        .Height(540)
+                        .Events(events => events.ApplyCommonEvents())
                         .Columns(columns =>
                         {
-                            /*columns.Bound(m => m.Id)
-                                .Width(80);*/
                             columns.Bound(m => m.SerialNo)
-                                .Title(ModelConstants.SetNo).Width(80)
+                                .Title(ModelConstants.SetNo)
                                 .HtmlAttributes(new { @class = "k-text-center" });
                             columns.Command(command =>
                             {
                                 command.Custom(ModelConstants.Edit).Text(" ").IconClass("fa fa-edit").Click("onEditClick");
-                            }).Width(80).Title(ModelConstants.Action);
-                            columns.Bound(m => m.SubjectName).Title("Subject").Width(200);
-                            columns.Bound(m => m.FacultyName).Title("Faculty").Width(150);
-                            columns.Bound(m => m.CourseName).Title("Course").Width(150);
-                            columns.Bound(m => m.CoursePartName).Title("Course Part").Width(150);
-                            columns.Bound(m => m.BranchName).Title("Branch").Width(150);
-                            columns.Bound(m => m.PaperCategoryName).Title("Paper Category").Width(150);
-                            columns.Bound(m => m.Status).Title("Status").Width(100);
+                            }).Title(ModelConstants.Action);
+                            columns.Bound(m => m.SubjectName).Title("Subject").Align(TextAlign.Left);
+                            columns.Bound(m => m.FacultyName).Title("Faculty").Align(TextAlign.Left);
+                            columns.Bound(m => m.CourseName).Title("Course").Align(TextAlign.Left);
+                            columns.Bound(m => m.CoursePartName).Title("Course Part").Align(TextAlign.Left);
+                            columns.Bound(m => m.PaperCategoryName).Title("Paper Category").Align(TextAlign.Left);
+                            columns.Bound(m => m.Status).Title("Status");
                         })
                         .DataSource(dataSource => dataSource
                             .Ajax()
                             .PageSize(20)
                             .Read(read => read.Action("ReadPapers", "PaperGeneration", new { area = "Question Bank" }))
+                            .Model(model => model.Id(m => m.Id))
                         ))
                 </div>
             </div>
@@ -118,6 +93,25 @@
 </div>
 
 <script>
+    $(document).ready(function () {
+        $.ajax({
+            url: '@Url.Action("EnsurePapers", "PaperGeneration", new { area = "Question Bank" })',
+            type: 'POST',
+            headers: {
+                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+            },
+            data: {
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            },
+            complete: function () {
+                var grid = $('#gridPapers').data('kendoGrid');
+                if (grid) {
+                    grid.dataSource.read();
+                }
+            }
+        });
+    });
+
     function onEditClick(e) {
         e.preventDefault();
         var dataItem = this.dataItem($(e.currentTarget).closest("tr"));

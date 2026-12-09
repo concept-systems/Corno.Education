@@ -18,6 +18,19 @@ public class BaseController : Controller
 {
     #region -- Protected Methods --
 
+    protected override JsonResult Json(object data, string contentType,
+        System.Text.Encoding contentEncoding, JsonRequestBehavior behavior)
+    {
+        return new JsonResult
+        {
+            Data = data,
+            ContentType = contentType,
+            ContentEncoding = contentEncoding,
+            JsonRequestBehavior = behavior,
+            MaxJsonLength = int.MaxValue
+        };
+    }
+
     protected SessionData GetSession()
     {
         if (!(Session[User.Identity.Name] is SessionData sessionData))

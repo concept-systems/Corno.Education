@@ -1,9 +1,12 @@
-﻿@using Corno.Globals
+@using Corno.Globals
 @using Corno.Globals.Enums
+@using Corno.Education.Areas.Certificates.Config
 @using Corno.Services.Bootstrapper
 @using Corno.Services.Corno.Interfaces
+@using Corno.Services.Certificates.Interfaces
 @{
     var linkService = Bootstrapper.Get<ILinkService>();
+    var certificateService = Bootstrapper.Get<ICertificateService>();
     var sessionData = (SessionData)Session[User.Identity.Name];
 }
 
@@ -14,7 +17,7 @@
     </a>
 </li>
 <li>
-    <a href="@Url.Action("ContactPersons", new {area = "Admin", controller = "Generic"})" data-toggle="tooltip" data-placement="bottom" title="Contact Us">
+    <a href="@Url.Action("ContactPersons", new {area = "", controller = "Generic"})" data-toggle="tooltip" data-placement="bottom" title="Contact Us">
         <i class="fa fa-phone"></i>
         <span class="k-font-weight-normal">Contact Us</span>
     </a>
@@ -63,6 +66,63 @@
         <a href="@Url.Action("Create", new { area = "Transactions", controller = "StudentConvocation" })" data-toggle="tooltip" data-placement="bottom" title="Exam Form">
             <i class="fa fa-file-text"></i>
             <span class="k-font-weight-normal">Convocation Form</span>
+        </a>
+    </li>
+}
+
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Verification))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Verification })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Verification Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Provisional))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Provisional })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Provisional Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Language))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Language })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Language Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Backlog))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Backlog })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Backlog Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Conversion))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Conversion })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Conversion Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.FirstAttempt))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.FirstAttempt })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">First Attempt Certificate</span>
+        </a>
+    </li>
+}
+@if (null != sessionData && certificateService.IsStudentCertificatePending(sessionData.Prn, (int)CertificateType.Malpractices))
+{
+    <li>
+        <a href="@Url.Action("Create", new { area = "Certificates", controller = "StudentCertificate", certificateType = (int)CertificateType.Malpractices })">
+            <i class="fa fa-certificate"></i><span class="k-font-weight-normal">Malpractices Certificate</span>
         </a>
     </li>
 }

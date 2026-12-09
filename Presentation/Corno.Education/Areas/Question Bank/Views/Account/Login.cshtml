@@ -1,0 +1,501 @@
+@model Corno.Data.Admin.LoginViewModel
+@using Corno.Globals.Constants
+@using Kendo.Mvc.UI
+
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>University Question Bank</title>
+
+    <link rel="icon" type="image/png" href="~/Content/img/Concept logo.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/kendo/2023.1.117/kendo.default-v2.min.css")" rel="stylesheet" type="text/css" />
+
+    <script src="@Url.Content("~/Scripts/kendo/2023.1.117/jquery.min.js")"></script>
+    <script src="@Url.Content("~/Scripts/kendo/2023.1.117/kendo.all.min.js")"></script>
+    <script src="@Url.Content("~/Scripts/kendo/2023.1.117/kendo.aspnetmvc.min.js")"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            background: linear-gradient(135deg, #0f4c81, #145da0, #2e8bc0);
+            overflow: hidden;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 220px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            padding-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sidebar strong {
+            color: white;
+            text-align: center;
+            display: block;
+            margin-top: 8px;
+        }
+
+        .sidebar h2 {
+            color: white;
+            margin: 10px 0 20px;
+            font-size: 15px;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .tab-btn {
+            width: 90%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-size: 14px;
+        }
+
+        .tab-btn:hover,
+        .tab-btn.active {
+            background: #4CAF50;
+            transform: scale(1.05);
+        }
+
+        /* ── Main ── */
+        .main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* ── Login Card ── */
+        .login-card {
+            width: 400px;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 1s ease;
+        }
+
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #0f4c81;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 4px;
+        }
+
+        .input-group .k-textbox,
+        .input-group .k-combobox,
+        .input-group .k-widget {
+            width: 100% !important;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            border: none;
+            color: white;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 15px;
+            margin-top: 6px;
+        }
+
+        .login-btn:hover {
+            background: #45a049;
+            transform: scale(1.03);
+        }
+
+        .error-message {
+            color: #c0392b;
+            font-size: 13px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* ── Content Panels ── */
+        .content-panel {
+            position: absolute;
+            width: 80%;
+            max-width: 800px;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            animation: fadeIn 0.5s ease;
+            z-index: 10;
+        }
+
+        .content-panel h3 {
+            margin-bottom: 15px;
+            color: #145da0;
+        }
+
+        .scroll-box {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .panel-close {
+            text-align: right;
+            cursor: pointer;
+            font-weight: bold;
+            color: red;
+            margin-bottom: 10px;
+        }
+
+        /* ── Demo Video Modal ── */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            width: 70%;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            text-align: right;
+            cursor: pointer;
+            font-weight: bold;
+            color: red;
+            margin-bottom: 10px;
+        }
+
+        /* ── Animation ── */
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @@media (max-width: 768px) {
+            .sidebar { display: none; }
+            .login-card { width: 90%; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <img src="@Url.Content("~/Content/img/QB_Logo.png")" alt="Bharati Vidyapeeth" width="150" height="140" />
+        <strong>Examination Section</strong>
+        <h2>QUESTION BANK SYSTEM</h2>
+        <button class="tab-btn" onclick="openDemo()">Demo Video</button>
+        <button class="tab-btn" onclick="showPanel('guidelines')">Guidelines</button>
+        <button class="tab-btn" onclick="showPanel('faq')">FAQ</button>
+    </div>
+
+    <!-- Main Section -->
+    <div class="main">
+
+        <!-- Login Card -->
+        <div class="login-card" id="loginCard">
+            <h2>User Login</h2>
+
+            @using (Html.BeginForm("Login", "Account", new { area = "Question Bank", returnUrl = ViewBag.ReturnUrl }, FormMethod.Post, new { autocomplete = "off", id = "loginForm" }))
+            {
+                @Html.AntiForgeryToken()
+
+                if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="error-message">
+                        @Html.ValidationSummary(true)
+                    </div>
+                }
+
+                <div class="input-group">
+                    @(Html.Kendo().TextBoxFor(m => m.UserName)
+                        .Placeholder("Username")
+                        .HtmlAttributes(new { @class = "w-100", autocomplete = "off" }))
+                </div>
+
+                <div class="input-group">
+                    @(Html.Kendo().TextBoxFor(m => m.Password)
+                        .Placeholder("Password")
+                        .HtmlAttributes(new { type = "password", @class = "w-100", autocomplete = "off" }))
+                </div>
+
+                <div class="input-group">
+                    @(Html.Kendo().ComboBoxFor(m => m.InstanceId)
+                        .Placeholder("Select Instance...")
+                        .Filter(Kendo.Mvc.UI.FilterType.Contains)
+                        .DataTextField(ModelConstants.NameWithId)
+                        .DataValueField(ModelConstants.Id)
+                        .HtmlAttributes(new { style = "width:100%" })
+                        .BindTo(Model.Instances ?? new List<Corno.Data.ViewModels.MasterViewModel>()))
+                </div>
+
+                if (ViewBag.UseRoleSelector == true)
+                {
+                    <div class="input-group">
+                        @(Html.Kendo().ComboBoxFor(m => m.SelectedRole)
+                            .Placeholder("Select Role...")
+                            .HtmlAttributes(new { style = "width:100%" })
+                            .BindTo(new List<string>
+                            {
+                                RoleConstants.QuestionBank,
+                                RoleConstants.PaperSettingAdmin,
+                                RoleConstants.PaperSetter,
+                                RoleConstants.QuestionSetter,
+                                RoleConstants.QuestionChecker,
+                                RoleConstants.QuestionModerator
+                            }))
+                    </div>
+                }
+
+                <button type="submit" name="action:LogIn" class="login-btn">LOGIN</button>
+            }
+        </div>
+
+        <!-- Guidelines Panel -->
+        <div id="guidelines" class="content-panel">
+            <div class="panel-close" onclick="closePanel('guidelines')">X Close</div>
+            <div class="scroll-box">
+
+                <h2>QUESTION BANK SYSTEM</h2>
+
+                <h3>Purpose</h3>
+                <p>This document provides step-by-step guidance for faculty members appointed as Subject Matter Expert to enter questions into the Question Bank System.</p>
+
+                <h3>1. Login Process</h3>
+                <ul>
+                    <li>Receive appointment email with login credentials</li>
+                    <li>Open the system link</li>
+                    <li>Enter Username & Password</li>
+                    <li>Click on Sign In</li>
+                </ul>
+
+                <h3>2. Access Assigned Subjects</h3>
+                <ul>
+                    <li>Go to Dashboard</li>
+                    <li>Click on Question Bank → Questions</li>
+                    <li>View the list of assigned subjects</li>
+                    <li>Click on Edit</li>
+                </ul>
+
+                <h3>3. Understand Target Requirements</h3>
+                <ul>
+                    <li>Refer to the question requirement table</li>
+                    <li>Ensure all question types meet the required count</li>
+                </ul>
+
+                <h3>4. Steps to Enter Questions</h3>
+                <ul>
+                    <li>Select Unit</li>
+                    <li>Select Sub-Unit</li>
+                    <li>Select Question Type (marks auto-filled)</li>
+                    <li>Difficulty Level</li>
+                    <li>Learning Priority Level</li>
+                    <li>Course Outcome (CO)</li>
+                </ul>
+
+                <h3>5. Enter Question & Answer</h3>
+                <ul>
+                    <li>Enter Question</li>
+                    <li>Enter Model Answer (mandatory)</li>
+                    <li>Use Math/Chem Editor if required</li>
+                    <li>Type or copy-paste content</li>
+                </ul>
+
+                <h3>6. Save & Verify</h3>
+                <ul>
+                    <li>Click Save</li>
+                    <li>Verify in table</li>
+                    <li>Check date</li>
+                </ul>
+
+                <h3>7. Completion</h3>
+                <ul>
+                    <li>Repeat until all questions entered</li>
+                    <li>Click Back to List</li>
+                    <li>Subject auto removed</li>
+                </ul>
+
+                <h3>8. Important Guidelines</h3>
+                <ul>
+                    <li>Follow syllabus strictly</li>
+                    <li>Use clear language</li>
+                    <li>Avoid out-of-syllabus questions</li>
+                    <li>Balance difficulty</li>
+                </ul>
+
+                <h3>9. Common Issues</h3>
+                <ul>
+                    <li>Login issue → Check credentials</li>
+                    <li>Missing subject → Contact admin</li>
+                    <li>Save issue → Fill all fields</li>
+                </ul>
+
+                <h3>10. Final Step</h3>
+                <ul>
+                    <li>Click Logout</li>
+                </ul>
+
+                <h3>Support</h3>
+                <p>Contact Examination Section / Technical Team</p>
+
+            </div>
+        </div>
+
+        <!-- FAQ Panel -->
+        <div id="faq" class="content-panel">
+            <div class="panel-close" onclick="closePanel('faq')">X Close</div>
+            <div class="scroll-box">
+
+                <h2>Frequently Asked Questions (FAQs)</h2>
+
+                <h3>1. How do I get access to the Question Bank System?</h3>
+                <p>You will receive an appointment email from the Examination Section with your login credentials.</p>
+
+                <h3>2. What should I do if I am unable to login?</h3>
+                <ul>
+                    <li>Check username/password carefully</li>
+                    <li>Ensure correct typing (case-sensitive)</li>
+                    <li>Contact the Examination Section if the issue persists</li>
+                </ul>
+
+                <h3>3. Where can I find my assigned subjects?</h3>
+                <p>After login, go to <b>Question Bank → Questions</b> to view assigned subjects.</p>
+
+                <h3>4. What does the table on the question entry page indicate?</h3>
+                <p>It shows the required number of questions for each question type (your target).</p>
+
+                <h3>5. Are all fields mandatory while entering a question?</h3>
+                <p>Yes, all fields including Question and Model Answer must be filled.</p>
+
+                <h3>6. Can I edit or delete a question after saving it?</h3>
+                <p>Yes, you can edit or delete saved questions before final completion.</p>
+
+                <h3>7. How are marks assigned to questions?</h3>
+                <p>Marks are automatically displayed based on the selected question type.</p>
+
+                <h3>8. What is a Sub-Unit?</h3>
+                <p>A Sub-Unit is a division of a Unit for better organization.</p>
+
+                <h3>9. What is Learning Priority Level?</h3>
+                <p>It indicates the importance or weightage of the question.</p>
+
+                <h3>10. What should I enter in Course Outcome Number?</h3>
+                <p>Enter the relevant Course Outcome (CO).</p>
+
+                <h3>11. Can I copy-paste questions and answers?</h3>
+                <p>Yes, you can type or copy-paste content.</p>
+
+                <h3>12. How do I enter mathematical or chemical equations?</h3>
+                <ul>
+                    <li>Use Math Type Editor (Mathematics)</li>
+                    <li>Use Chem Type Editor (Chemistry)</li>
+                </ul>
+
+                <h3>13. Where can I see the questions I have entered?</h3>
+                <p>Saved questions appear in the table below the entry form.</p>
+
+                <h3>14. What happens after completing all required questions?</h3>
+                <p>The subject will be automatically removed from the list.</p>
+
+                <h3>15. Can I submit partial questions and complete later?</h3>
+                <p>Yes, you can save and continue later.</p>
+
+                <h3>16. Is there any deadline for submission?</h3>
+                <p>Follow the deadline mentioned in the appointment email.</p>
+
+                <h3>17. Who should I contact for technical issues?</h3>
+                <p>Contact Examination Section / Technical Support Team.</p>
+
+                <h3>18. Is logout necessary?</h3>
+                <p>Yes, always logout for security.</p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Demo Video Modal -->
+    <div class="modal" id="videoModal">
+        <div class="modal-content">
+            <div class="modal-close" onclick="closeDemo()">&#x2715; Close</div>
+            <video id="demoVideo" width="100%" controls>
+                <source src="@Url.Content("~/Content/Videos/QuestionBankSystem.mp4")" type="video/mp4" />
+                Your browser does not support video.
+            </video>
+        </div>
+    </div>
+
+    <script>
+        function showPanel(panelId) {
+            document.getElementById("loginCard").style.display = "none";
+            document.getElementById("guidelines").style.display = "none";
+            document.getElementById("faq").style.display = "none";
+            document.getElementById(panelId).style.display = "block";
+        }
+
+        function closePanel(panelId) {
+            document.getElementById(panelId).style.display = "none";
+            document.getElementById("loginCard").style.display = "block";
+        }
+
+        function openDemo() {
+            document.getElementById("videoModal").style.display = "flex";
+        }
+
+        function closeDemo() {
+            var video = document.getElementById("demoVideo");
+            video.pause();
+            video.currentTime = 0;
+            document.getElementById("videoModal").style.display = "none";
+        }
+    </script>
+
+</body>
+</html>

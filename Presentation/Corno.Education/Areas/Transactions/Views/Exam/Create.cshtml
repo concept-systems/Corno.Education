@@ -257,7 +257,7 @@
                                                              {
                                                                  source.Read(read =>
                                                                  {
-                                                                     read.Action("GetCoursePartsByCourse", "University")
+                                                                     read.Action("GetCoursePartsByCourse", "University", new {area = ""})
                                                                          .Data("filterCourseParts");
                                                                  })
                                                                      .ServerFiltering(true);
@@ -296,7 +296,7 @@
                                             {
                                                 source.Read(read =>
                                                 {
-                                                    read.Action("GetBranchesByCourse", "University")
+                                                    read.Action("GetBranchesByCourse", "University", new {area = ""})
                                                         .Data("filterBranches");
                                                 })
                                                     .ServerFiltering(true);
@@ -329,29 +329,29 @@
                             </div>
                             <div class="panel panel-info">
                                 @(Html.Kendo().Grid(Model.ExamSubjectViewModels.OrderBy(e => e.SubjectCode)).Name("ExamSubjectViewModels").Columns(columns =>
-                {
-                                @*columns.Template(@<text></text>).ClientTemplate("<input type='checkbox' #= RowSelector ? checked='checked':'' # class='chkbx' />")
-                                    .HeaderTemplate("<input type='checkbox' id='masterCheckBox' onclick='checkAll(this)'/>").Width(50);*@
-                    columns.Bound(p => p.RowSelector).ClientTemplate("<input type='checkbox' #= RowSelector ? checked='checked' :'' # class='chkbx' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #' />")
-                        .Title("")
-                        .HtmlAttributes(new { @class = "text-center" });
-                                @*columns.Bound(c => c.RowSelector).Title("Select").Width(80).Template(@<input type="checkbox" />).ClientTemplate("#= RowSelector #" +
-                                    "<input type='checkbox' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #'  />");*@
-                    //"<input class='chkbox' type='checkbox' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #' />");
-                    //columns.Bound(c => c.Id).Title("").Format("<input type='checkbox' />").Encoded(false).Width(50);
-                    columns.Bound(p => p.CoursePartId).Title("Course Part Code").Width(130).ClientTemplate("#= CoursePartId #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].CoursePartId' value='#= CoursePartId #' />")
-                        .HtmlAttributes(new { @class = "text-center" });
-                    columns.Bound(p => p.CoursePartName).Title("Course Part").Width(150).ClientTemplate("#= CoursePartName #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].CoursePartName' value='#= CoursePartName #' />");
-                    columns.Bound(p => p.SubjectCode).ClientTemplate("#= SubjectCode #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectCode' value='#= SubjectCode #' />")
-                        .Width(120).HtmlAttributes(new { @class = "text-center" });
-                    columns.Bound(p => p.SubjectName).Title("Subject").ClientTemplate("#= SubjectName #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectName' value='#= SubjectName #' />");
-                    columns.Bound(p => p.MaxOptionalCount).Title("Max Optionals").Width(80).Hidden().ClientTemplate("#= MaxOptionalCount #" +
-                                                                                                                    "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].MaxOptionalCount' value='#= MaxOptionalCount #'  />");
-                    columns.Bound(p => p.OptionalIndex).Hidden().Title("Optional Index").Width(80).ClientTemplate("#= OptionalIndex #" +
-                                                                                                                  "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].OptionalIndex' value='#= OptionalIndex #'  />");
-                    columns.Bound(p => p.SubjectType).Title("Subject Type").Hidden().ClientTemplate("#= SubjectType #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectType' value='#= SubjectType #' />");
-                    columns.Bound(p => p.InstanceId).Title("Instance").Hidden().ClientTemplate("#= InstanceId #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].InstanceId' value='#= InstanceId #' />");
-                }).Editable(ed => ed.Mode(GridEditMode.InCell))
+                                    {
+                                                    @*columns.Template(@<text></text>).ClientTemplate("<input type='checkbox' #= RowSelector ? checked='checked':'' # class='chkbx' />")
+                                                        .HeaderTemplate("<input type='checkbox' id='masterCheckBox' onclick='checkAll(this)'/>").Width(50);*@
+                                        columns.Bound(p => p.RowSelector).ClientTemplate("<input type='checkbox' #= RowSelector ? checked='checked' :'' # class='chkbx' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #' />")
+                                            .Title("")
+                                            .HtmlAttributes(new { @class = "text-center" });
+                                                    @*columns.Bound(c => c.RowSelector).Title("Select").Width(80).Template(@<input type="checkbox" />).ClientTemplate("#= RowSelector #" +
+                                                        "<input type='checkbox' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #'  />");*@
+                                        //"<input class='chkbox' type='checkbox' name='ExamSubjectViewModels[#= index(data)#].RowSelector' value='#= RowSelector #' />");
+                                        //columns.Bound(c => c.Id).Title("").Format("<input type='checkbox' />").Encoded(false).Width(50);
+                                        columns.Bound(p => p.CoursePartId).Title("Course Part Code").Width(130).ClientTemplate("#= CoursePartId #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].CoursePartId' value='#= CoursePartId #' />")
+                                            .HtmlAttributes(new { @class = "text-center" });
+                                        columns.Bound(p => p.CoursePartName).Title("Course Part").Width(150).ClientTemplate("#= CoursePartName #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].CoursePartName' value='#= CoursePartName #' />");
+                                        columns.Bound(p => p.SubjectCode).ClientTemplate("#= SubjectCode #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectCode' value='#= SubjectCode #' />")
+                                            .Width(120).HtmlAttributes(new { @class = "text-center" });
+                                        columns.Bound(p => p.SubjectName).Title("Subject").ClientTemplate("#= SubjectName #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectName' value='#= SubjectName #' />");
+                                        columns.Bound(p => p.MaxOptionalCount).Title("Max Optionals").Width(80).Hidden().ClientTemplate("#= MaxOptionalCount #" +
+                                                                                                                                        "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].MaxOptionalCount' value='#= MaxOptionalCount #'  />");
+                                        columns.Bound(p => p.OptionalIndex).Hidden().Title("Optional Index").Width(80).ClientTemplate("#= OptionalIndex #" +
+                                                                                                                                      "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].OptionalIndex' value='#= OptionalIndex #'  />");
+                                        columns.Bound(p => p.SubjectType).Title("Subject Type").Hidden().ClientTemplate("#= SubjectType #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].SubjectType' value='#= SubjectType #' />");
+                                        columns.Bound(p => p.InstanceId).Title("Instance").Hidden().ClientTemplate("#= InstanceId #" + "<input type='hidden' name='ExamSubjectViewModels[#= index(data)#].InstanceId' value='#= InstanceId #' />");
+                                    }).Editable(ed => ed.Mode(GridEditMode.InCell))
                     //.Pageable()
                     .Sortable().Groupable()
                     //.Selectable()

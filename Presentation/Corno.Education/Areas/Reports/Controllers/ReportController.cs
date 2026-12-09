@@ -30,10 +30,11 @@ public class ReportController : Controller
     }
 
     [Authorize]
-    public ActionResult Details(string reportName, string description)
+    public ActionResult Details(string reportName, string description, bool useQbLayout = false)
     {
         ViewData["ReportName"] = string.IsNullOrEmpty(reportName) ? string.Empty : reportName;
         ViewData["ReportDescription"] = description;
+        ViewBag.UseQbLayout = useQbLayout;
 
         HttpContext.Session["ReportName"] = reportName;
 

@@ -8,6 +8,7 @@ public interface IEaseBuzzService : IBaseService
 {
     // Payment API
     string PaymentApiRequest(OperationRequest operationRequest);
+    string GetPaymentLinkUrl(OperationRequest operationRequest);
     void PaymentApiResponse(FormCollection form);
 
     // Transaction API

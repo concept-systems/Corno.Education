@@ -19,6 +19,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             Telerik.Reporting.TableGroup tableGroup8 = new Telerik.Reporting.TableGroup();
             Telerik.Reporting.TableGroup tableGroup9 = new Telerik.Reporting.TableGroup();
             Telerik.Reporting.TableGroup tableGroup10 = new Telerik.Reporting.TableGroup();
+            Telerik.Reporting.TableGroup tableGroup11 = new Telerik.Reporting.TableGroup();
             Telerik.Reporting.Group group1 = new Telerik.Reporting.Group();
             Telerik.Reporting.ReportParameter reportParameter1 = new Telerik.Reporting.ReportParameter();
             Telerik.Reporting.Drawing.StyleRule styleRule1 = new Telerik.Reporting.Drawing.StyleRule();
@@ -97,14 +98,14 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox32
             // 
             this.textBox32.Name = "textBox32";
-            this.textBox32.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox32.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
             this.textBox32.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox32.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox32.Style.Font.Bold = true;
             this.textBox32.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox32.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox32.StyleName = "Normal.TableHeader";
-            this.textBox32.Value = "Time In";
+            this.textBox32.Value = "Bill Date";
             // 
             // textBox33
             // 
@@ -133,7 +134,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox34
             // 
             this.textBox34.Name = "textBox34";
-            this.textBox34.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox34.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox34.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox34.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox34.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Inch(0D);
@@ -145,7 +146,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox4
             // 
             this.textBox4.Name = "textBox4";
-            this.textBox4.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.2D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox4.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.2D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox4.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox4.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox4.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(5D);
@@ -160,7 +161,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // 
             this.textBox40.Format = "{0:dd/MM/yyyy}";
             this.textBox40.Name = "textBox40";
-            this.textBox40.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox40.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox40.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox40.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox40.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(5D);
@@ -172,7 +173,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox2
             // 
             this.textBox2.Name = "textBox2";
-            this.textBox2.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.6D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox2.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.6D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox2.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox2.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox2.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(5D);
@@ -189,7 +190,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // 
             // groupHeaderSection
             // 
-            this.groupHeaderSection.Height = Telerik.Reporting.Drawing.Unit.Inch(1.1D);
+            this.groupHeaderSection.Height = Telerik.Reporting.Drawing.Unit.Inch(1.3D);
             this.groupHeaderSection.Items.AddRange(new Telerik.Reporting.ReportItemBase[] {
             this.textBox5,
             this.textBox9,
@@ -377,49 +378,40 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             this.crosstab1.Bindings.Add(new Telerik.Reporting.Binding("DataSource", "=ReportItem.DataObject"));
             this.crosstab1.Body.Columns.Add(new Telerik.Reporting.TableBodyColumn(Telerik.Reporting.Drawing.Unit.Inch(0.6D)));
             this.crosstab1.Body.Columns.Add(new Telerik.Reporting.TableBodyColumn(Telerik.Reporting.Drawing.Unit.Inch(2.6D)));
-            this.crosstab1.Body.Columns.Add(new Telerik.Reporting.TableBodyColumn(Telerik.Reporting.Drawing.Unit.Inch(0.7D)));
-            this.crosstab1.Body.Columns.Add(new Telerik.Reporting.TableBodyColumn(Telerik.Reporting.Drawing.Unit.Inch(0.7D)));
             this.crosstab1.Body.Columns.Add(new Telerik.Reporting.TableBodyColumn(Telerik.Reporting.Drawing.Unit.Inch(1.5D)));
-            this.crosstab1.Body.Rows.Add(new Telerik.Reporting.TableBodyRow(Telerik.Reporting.Drawing.Unit.Inch(0.2D)));
+            this.crosstab1.Body.Rows.Add(new Telerik.Reporting.TableBodyRow(Telerik.Reporting.Drawing.Unit.Inch(0.4D)));
             this.crosstab1.Body.SetCellContent(0, 1, this.textBox36);
-            this.crosstab1.Body.SetCellContent(0, 2, this.textBox38);
-            this.crosstab1.Body.SetCellContent(0, 3, this.textBox39);
-            this.crosstab1.Body.SetCellContent(0, 4, this.textBox45);
+            this.crosstab1.Body.SetCellContent(0, 2, this.textBox45);
             this.crosstab1.Body.SetCellContent(0, 0, this.textBox47);
             tableGroup1.Name = "group6";
             tableGroup1.ReportItem = this.textBox46;
             tableGroup2.ReportItem = this.textBox30;
-            tableGroup3.ReportItem = this.textBox32;
-            tableGroup4.ReportItem = this.textBox33;
             tableGroup5.Name = "group5";
             tableGroup5.ReportItem = this.textBox44;
             this.crosstab1.ColumnGroups.Add(tableGroup1);
             this.crosstab1.ColumnGroups.Add(tableGroup2);
-            this.crosstab1.ColumnGroups.Add(tableGroup3);
-            this.crosstab1.ColumnGroups.Add(tableGroup4);
             this.crosstab1.ColumnGroups.Add(tableGroup5);
-            this.crosstab1.Corner.SetCellContent(0, 3, this.textBox35);
+            this.crosstab1.Corner.SetCellContent(0, 4, this.textBox35);
             this.crosstab1.Corner.SetCellContent(0, 1, this.textBox41);
             this.crosstab1.Corner.SetCellContent(0, 0, this.textBox3);
-            this.crosstab1.Corner.SetCellContent(0, 2, this.textBox7);
+            this.crosstab1.Corner.SetCellContent(0, 2, this.textBox32);
+            this.crosstab1.Corner.SetCellContent(0, 3, this.textBox7);
             this.crosstab1.DataSource = null;
             this.crosstab1.Items.AddRange(new Telerik.Reporting.ReportItemBase[] {
             this.textBox3,
             this.textBox41,
+            this.textBox32,
             this.textBox7,
             this.textBox35,
             this.textBox47,
             this.textBox36,
-            this.textBox38,
-            this.textBox39,
             this.textBox45,
             this.textBox46,
             this.textBox30,
-            this.textBox32,
-            this.textBox33,
             this.textBox44,
             this.textBox2,
             this.textBox40,
+            this.textBox38,
             this.textBox4,
             this.textBox34});
             this.crosstab1.Location = new Telerik.Reporting.Drawing.PointU(Telerik.Reporting.Drawing.Unit.Inch(0D), Telerik.Reporting.Drawing.Unit.Inch(0.7D));
@@ -432,7 +424,10 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             tableGroup8.ChildGroups.Add(tableGroup9);
             tableGroup8.Name = "group3";
             tableGroup8.ReportItem = this.textBox4;
-            tableGroup7.ChildGroups.Add(tableGroup8);
+            tableGroup11.ChildGroups.Add(tableGroup8);
+            tableGroup11.Name = "groupBillDate";
+            tableGroup11.ReportItem = this.textBox38;
+            tableGroup7.ChildGroups.Add(tableGroup11);
             tableGroup7.Name = "group";
             tableGroup7.ReportItem = this.textBox40;
             tableGroup6.ChildGroups.Add(tableGroup7);
@@ -441,13 +436,13 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             tableGroup6.ReportItem = this.textBox2;
             tableGroup6.Sortings.Add(new Telerik.Reporting.Sorting("=Fields.Subject.Id", Telerik.Reporting.SortDirection.Asc));
             this.crosstab1.RowGroups.Add(tableGroup6);
-            this.crosstab1.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(10.6D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
+            this.crosstab1.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(10.2D), Telerik.Reporting.Drawing.Unit.Inch(0.6D));
             this.crosstab1.StyleName = "Normal.TableNormal";
             // 
             // textBox36
             // 
             this.textBox36.Name = "textBox36";
-            this.textBox36.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.6D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox36.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(2.6D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox36.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox36.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox36.Style.Padding.Bottom = Telerik.Reporting.Drawing.Unit.Point(2D);
@@ -457,28 +452,27 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             this.textBox36.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
             this.textBox36.StyleName = "Normal.TableBody";
             this.textBox36.Value = "=Fields.StaffName + \" (\" + Fields.StaffId + \") \" + \r\nIIF(Fields.IsInternal = True" +
-    ", \" (Internal) \", \" (External) \")";
+    ", \" (Internal) \", \" (External) \")" +
+    "+ \"\r\nMob. : \" + Fields.MobileNo";
             // 
             // textBox38
             // 
-            this.textBox38.Format = "{0:hh:mm}";
+            this.textBox38.Format = "{0:dd/MM/yyyy}";
             this.textBox38.Name = "textBox38";
-            this.textBox38.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox38.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox38.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox38.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
-            this.textBox38.Style.Padding.Bottom = Telerik.Reporting.Drawing.Unit.Point(2D);
-            this.textBox38.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(2D);
-            this.textBox38.Style.Padding.Right = Telerik.Reporting.Drawing.Unit.Point(2D);
-            this.textBox38.Style.Padding.Top = Telerik.Reporting.Drawing.Unit.Point(2D);
+            this.textBox38.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(5D);
             this.textBox38.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.textBox38.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
-            this.textBox38.StyleName = "Normal.TableBody";
+            this.textBox38.StyleName = "Normal.TableGroup";
+            this.textBox38.Value = "= Fields.BillModel.BillDate";
             // 
             // textBox39
             // 
             this.textBox39.Format = "{0:hh:mm}";
             this.textBox39.Name = "textBox39";
-            this.textBox39.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox39.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.7D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox39.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox39.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox39.Style.Padding.Bottom = Telerik.Reporting.Drawing.Unit.Point(2D);
@@ -492,7 +486,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox45
             // 
             this.textBox45.Name = "textBox45";
-            this.textBox45.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1.5D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox45.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(1.5D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox45.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox45.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox45.Style.Padding.Bottom = Telerik.Reporting.Drawing.Unit.Point(2D);
@@ -505,7 +499,7 @@ namespace Corno.Education.Areas.Paper_Setting.Reports.Schedule
             // textBox47
             // 
             this.textBox47.Name = "textBox47";
-            this.textBox47.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.6D), Telerik.Reporting.Drawing.Unit.Inch(0.2D));
+            this.textBox47.Size = new Telerik.Reporting.Drawing.SizeU(Telerik.Reporting.Drawing.Unit.Inch(0.6D), Telerik.Reporting.Drawing.Unit.Inch(0.4D));
             this.textBox47.Style.BorderStyle.Default = Telerik.Reporting.Drawing.BorderType.Solid;
             this.textBox47.Style.BorderWidth.Default = Telerik.Reporting.Drawing.Unit.Pixel(1D);
             this.textBox47.Style.Padding.Left = Telerik.Reporting.Drawing.Unit.Point(5D);

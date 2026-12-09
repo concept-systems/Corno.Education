@@ -49,6 +49,7 @@ public class CoreService : BaseCoreService, ICoreService
     private IGenericRepositoryCore<TBL_STUDENT_REVAL_CHILD> _tBlStudentRevalChildRepository;
     private IGenericRepositoryCore<Tbl_STUDENT_SUBJECT> _tblStudentSubjectRepository;
     private IGenericRepositoryCore<Tbl_STUDENT_YR_CHNG> _tblStudentYrChngRepository;
+    private IGenericRepositoryCore<Tbl_STUDENT_DEBARRED> _tblStudentDebarredRepository;
     private IGenericRepositoryCore<Tbl_SUB_CATPAP_MSTR> _tblSubCatpapMstrRepository;
     private IGenericRepositoryCore<Tbl_SUBJECT_CAT_MSTR> _tblSubjectCatMstrRepository;
     private IGenericRepositoryCore<Tbl_SUBJECT_MSTR> _tblSubjectMstrRepository;
@@ -128,6 +129,9 @@ public class CoreService : BaseCoreService, ICoreService
 
     public IGenericRepositoryCore<Tbl_STUDENT_YR_CHNG> Tbl_STUDENT_YR_CHNG_Repository =>
         _tblStudentYrChngRepository ??= new GenericRepositoryCore<Tbl_STUDENT_YR_CHNG>(UnitOfWorkCore);
+
+    public IGenericRepositoryCore<Tbl_STUDENT_DEBARRED> Tbl_STUDENT_DEBARRED_Repository =>
+        _tblStudentDebarredRepository ??= new GenericRepositoryCore<Tbl_STUDENT_DEBARRED>(UnitOfWorkCore);
 
     public IGenericRepositoryCore<Tbl_STUDENT_SUBJECT> Tbl_STUDENT_SUBJECT_Repository =>
         _tblStudentSubjectRepository ??= new GenericRepositoryCore<Tbl_STUDENT_SUBJECT>(UnitOfWorkCore);

@@ -49,6 +49,7 @@ public class MvcApplication : HttpApplication
 
         // Special case for login page. otherwise login page gets problematic.
         GlobalVariables.Container.RegisterType<AccountController>(new InjectionConstructor());
+        GlobalVariables.Container.RegisterType<Corno.Education.Areas.Question_Bank.Controllers.AccountController>(new InjectionConstructor());
 
         // Warm-up: so first user doesn't pay for cold start. Option A: set WarmupBaseUrl in Web.config (e.g. http://localhost).
         // Option B (production): IIS Application Initialization - set "Preload Enabled" on app pool and add initialization URL https://yoursite/yourapp/warmup.
@@ -61,7 +62,7 @@ public class MvcApplication : HttpApplication
         if (string.IsNullOrWhiteSpace(baseUrl)) return;
 
         baseUrl = baseUrl.TrimEnd('/');
-        var virtualPath = HttpRuntime.AppDomainAppVirtualPath?.Trim('/') ?? "";
+        var virtualPath = HttpRuntime.AppDomainAppVirtualPath.Trim('/');
         var warmupUrl = string.IsNullOrEmpty(virtualPath) ? $"{baseUrl}/warmup" : $"{baseUrl}/{virtualPath}/warmup";
 
         ThreadPool.QueueUserWorkItem(_ =>
@@ -69,11 +70,9 @@ public class MvcApplication : HttpApplication
             try
             {
                 Thread.Sleep(3000); // Let the app finish starting
-                using (var client = new WebClient())
-                {
-                    client.Headers["User-Agent"] = "Warmup/1.0";
-                    client.DownloadString(warmupUrl);
-                }
+                using var client = new WebClient();
+                client.Headers["User-Agent"] = "Warmup/1.0";
+                client.DownloadString(warmupUrl);
             }
             catch
             {
@@ -100,74 +99,87 @@ public class MvcApplication : HttpApplication
 
     protected void Application_Error(object sender, EventArgs e)
     {
-        var httpContext = ((MvcApplication) sender).Context;
-        var currentController = " ";
-        var currentAction = " ";
-        var currentRouteData = RouteTable.Routes.GetRouteData(new HttpContextWrapper(httpContext));
+        var httpContext = ((MvcApplication)sender).Context;
+
+        // Resolve MVC route data to get the controller/action that caused the error
+        var currentController = string.Empty;
+        var currentAction     = string.Empty;
+        var currentRouteData  = RouteTable.Routes.GetRouteData(new HttpContextWrapper(httpContext));
 
         if (currentRouteData != null)
         {
             if (!string.IsNullOrEmpty(currentRouteData.Values["controller"]?.ToString()))
-            {
                 currentController = currentRouteData.Values["controller"].ToString();
-            }
 
             if (!string.IsNullOrEmpty(currentRouteData.Values["action"]?.ToString()))
-            {
                 currentAction = currentRouteData.Values["action"].ToString();
-            }
         }
 
-        var exception = Server.GetLastError();
-        //var controller = new ErrorController();
-        var routeData = new RouteData();
-        var action = "GenericError";
+        var exception    = Server.GetLastError();
+        var requestUrl   = httpContext.Request?.Url?.ToString();
+        var routeData    = new RouteData();
+        var action       = "GenericError";
+        var statusCode   = 500;
 
-        var httpException = exception as HttpException;
-        if (null != httpException)
+        if (exception is HttpException httpException)
         {
-            switch (httpException.GetHttpCode())
-            {
-                case 404:
-                    action = "NotFound";
-                    break;
-
-                // others if any
-            }
+            statusCode = httpException.GetHttpCode();
+            if (statusCode == 404)
+                action = "NotFound";
         }
+
+        // Build the structured view model used by the Error page
+        var errorModel = Models.ErrorViewModel.From(
+            exception, statusCode, currentController, currentAction, requestUrl);
 
         httpContext.ClearError();
         httpContext.Response.Clear();
-        if (null != httpException)
-        {
-            httpContext.Response.StatusCode = httpException.GetHttpCode();
-            httpContext.Response.TrySkipIisCustomErrors = true;
-        }
-        else
-        {
-            httpContext.Response.StatusCode = 0;
-            httpContext.Response.TrySkipIisCustomErrors = true;
-        }
+        httpContext.Response.StatusCode             = statusCode;
+        httpContext.Response.TrySkipIisCustomErrors = true;
 
         routeData.Values["controller"] = "Error";
-        routeData.Values["action"] = action;
-        routeData.Values["exception"] = new HandleErrorInfo(exception, currentController, currentAction);
+        routeData.Values["action"]     = action;
+        routeData.Values["model"]      = errorModel;
 
-        IController managerController = new ErrorController();
-        var wrapper = new HttpContextWrapper(httpContext);
-        var rc = new RequestContext(wrapper, routeData);
-        managerController.Execute(rc);
-
-        //// At this point we have information about the error
-        //var ctx = HttpContext.Current;
-        //var exception = ctx.Server.GetLastError();
-        //var errorInfo =
-        //    "<br>Offending URL: " + ctx.Request.Url +
-        //    "<br>Source: " + exception.Source +
-        //    "<br>Message: " + exception.Message +
-        //    "<br>Stack trace: " + exception.StackTrace;
-
-        //ctx.Response.Write(errorInfo);
+        try
+        {
+            IController errorController = new ErrorController();
+            var wrapper = new HttpContextWrapper(httpContext);
+            var rc      = new RequestContext(wrapper, routeData);
+            errorController.Execute(rc);
+        }
+        catch
+        {
+            // Fallback: if the Error view itself cannot be rendered (e.g. view file missing),
+            // write a minimal but readable HTML error page directly to the response.
+            httpContext.Response.ContentType = "text/html; charset=utf-8";
+            httpContext.Response.Write($@"<!DOCTYPE html>
+                                            <html>
+                                            <head><meta charset='utf-8'><title>Error {statusCode}</title>
+                                            <style>
+                                              body{{font-family:sans-serif;background:#f5f5f5;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
+                                              .card{{background:#fff;border-radius:6px;box-shadow:0 2px 16px rgba(0,0,0,.12);padding:40px 48px;max-width:640px;width:100%}}
+                                              h1{{font-size:72px;margin:0 0 8px;color:#d9534f}}
+                                              h2{{margin:0 0 24px;color:#333;font-size:22px}}
+                                              .msg{{background:#fdf2f2;border-left:4px solid #d9534f;padding:12px 16px;border-radius:3px;word-break:break-word;margin-bottom:16px}}
+                                              pre{{background:#f9f9f9;border:1px solid #ddd;padding:12px;border-radius:3px;font-size:11px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all}}
+                                              .btn{{display:inline-block;padding:8px 20px;border-radius:4px;text-decoration:none;background:#337ab7;color:#fff;margin-top:16px}}
+                                            </style></head>
+                                            <body><div class='card'>
+                                              <h1>{statusCode}</h1>
+                                              <h2>{WebUtility.HtmlEncode(errorModel.Title)}</h2>
+                                              <div class='msg'>{WebUtility.HtmlEncode(errorModel.Message)}</div>
+                                              {(errorModel.StackTrace != null ? $"<pre>{WebUtility.HtmlEncode(errorModel.StackTrace)}</pre>" : "")}
+                                              <a class='btn' href='javascript:history.back()'>&#8592; Go Back</a>
+                                            </div></body></html>");
+        }
+        finally
+        {
+            // Signal ASP.NET that the request is fully handled. Without this, IIS native modules
+            // (e.g. DirectoryListingModule) can still intercept the request for directory URLs
+            // like "/" and replace the custom error response with their own 403.14 page.
+            httpContext.ApplicationInstance.CompleteRequest();
+        }
     }
 
     //public static void RegisterGlobalFilters(GlobalFilterCollection filters)
@@ -178,8 +190,8 @@ public class MvcApplication : HttpApplication
     protected void Application_BeginRequest()
     {
         var culture = new System.Globalization.CultureInfo("en-GB");
-        System.Threading.Thread.CurrentThread.CurrentCulture = culture;
-        System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
+        Thread.CurrentThread.CurrentCulture = culture;
+        Thread.CurrentThread.CurrentUICulture = culture;
     }
 
     protected void Session_Start(object sender, EventArgs e)
@@ -190,8 +202,9 @@ public class MvcApplication : HttpApplication
     {
         try
         {
-            if (null != Session[User?.Identity?.Name])
-                Session.Remove(User?.Identity?.Name);
+            // User is not available in Session_End (no HTTP context at this point).
+            // Clear session data entirely when the session expires.
+            Session.Clear();
         }
         catch
         {

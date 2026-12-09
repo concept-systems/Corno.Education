@@ -17,6 +17,36 @@ public partial class ConvocationStudentsRpt : Report
         InitializeComponent();
     }
 
+    private static string GetPhotoMimeType(byte[] photo)
+    {
+        if (photo == null || photo.Length < 4)
+        {
+            return null;
+        }
+
+        if (photo[0] == 0xFF && photo[1] == 0xD8)
+        {
+            return "image/jpeg";
+        }
+
+        if (photo[0] == 0x89 && photo[1] == 0x50 && photo[2] == 0x4E && photo[3] == 0x47)
+        {
+            return "image/png";
+        }
+
+        if (photo[0] == 0x47 && photo[1] == 0x49 && photo[2] == 0x46)
+        {
+            return "image/gif";
+        }
+
+        if (photo[0] == 0x42 && photo[1] == 0x4D)
+        {
+            return "image/bmp";
+        }
+
+        return "image/jpeg";
+    }
+
     private void ConvocationStudentsRpt_NeedDataSource(object sender, System.EventArgs e)
     {
         var report = (Telerik.Reporting.Processing.Report)sender;
@@ -80,6 +110,7 @@ public partial class ConvocationStudentsRpt : Report
                 BranchName = branches.FirstOrDefault(b => b.Num_PK_BR_CD == (convocation.Num_FK_BR_CD ?? 0))?.Var_BR_NM,
                 StudentConvocationNo = convocation?.Num_ST_CONVO_NO,
                 Photo = convocation?.Ima_ST_PHOTO,
+                PhotoMimeType = GetPhotoMimeType(convocation?.Ima_ST_PHOTO),
                 CourseName = degree?.Var_DEGREE_NM,
                 CourseShortName = course?.Var_CO_SHRT_NM,
                 Cgpa = convocation?.Num_CGPA_AVG

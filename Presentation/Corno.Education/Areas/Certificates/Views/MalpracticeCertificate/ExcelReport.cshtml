@@ -1,0 +1,91 @@
+@using System.Collections.Generic
+@using Corno.Data.ViewModels
+@using Corno.Globals.Constants
+@using Kendo.Mvc.UI
+@{
+    ViewBag.Title = "Malpractices Excel Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    #malpracticeExcelForm .k-combobox,
+    #malpracticeExcelForm .k-widget.k-combobox {
+        width: 100% !important;
+    }
+</style>
+
+@if (TempData[ModelConstants.Error] != null)
+{
+    <script type="text/javascript">
+        bootbox.alert("@TempData[ModelConstants.Error]");
+    </script>
+}
+
+<div class="k-card k-card-vertical">
+    <div class="k-card-header k-card-tertiary">
+        <div class="row">
+            <div class="col-sm-8"><h4>Malpractices Excel Report</h4></div>
+            <div class="col-sm-4 text-right">
+                @(Html.Kendo().Button()
+                    .Name("btnBackMalpracticeExcel")
+                    .Icon("arrow-left")
+                    .FillMode(ButtonFillMode.Outline)
+                    .Rounded(Rounded.Full)
+                    .ThemeColor(ThemeColor.Info)
+                    .Content("Back")
+                    .Events(e => e.Click("onBackMalpracticeExcel")))
+            </div>
+        </div>
+    </div>
+    <div class="k-card-body">
+        @using (Html.BeginForm("ExportExcel", "MalpracticeCertificate", new { area = "Certificates" }, FormMethod.Post, new { id = "malpracticeExcelForm" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row" style="margin-bottom:16px;">
+                <label class="col-sm-2 control-label">Instance</label>
+                <div class="col-sm-6">
+                    <p class="form-control-static">
+                        @if (ViewBag.InstanceId != null)
+                        {
+                            <text>(@ViewBag.InstanceId) @ViewBag.InstanceName</text>
+                        }
+                        else
+                        {
+                            <span>Login instance is not available.</span>
+                        }
+                    </p>
+                </div>
+            </div>
+            <div class="row" style="margin-bottom:16px;">
+                <label class="col-sm-2 control-label">College</label>
+                <div class="col-sm-10">
+                    @(Html.Kendo().ComboBox()
+                        .Name("collegeId")
+                        .HtmlAttributes(new { style = "width:100%" })
+                        .Placeholder("Select College...")
+                        .Filter(FilterType.Contains)
+                        .DataTextField("NameWithId")
+                        .DataValueField("Id")
+                        .BindTo((IEnumerable<MasterViewModel>)ViewBag.Colleges))
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-8 col-sm-offset-2">
+                    @(Html.Kendo().Button()
+                        .Name("btnGenerateMalpracticeExcel")
+                        .HtmlAttributes(new { type = "submit" })
+                        .Icon("download")
+                        .FillMode(ButtonFillMode.Solid)
+                        .ThemeColor(ThemeColor.Primary)
+                        .Content("Generate Report"))
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<script type="text/javascript">
+    function onBackMalpracticeExcel() {
+        window.location.href = '@Url.Action("Index", "Home", new { area = "Certificates" })';
+    }
+</script>

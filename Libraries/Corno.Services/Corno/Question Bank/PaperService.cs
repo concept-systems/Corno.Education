@@ -5,9 +5,12 @@ using Corno.Data.Helpers;
 using Corno.Data.ViewModels.Appointment;
 using Corno.Globals.Constants;
 using Corno.Globals.Enums;
+using Corno.Logger;
 using Corno.Services.Corno.Interfaces;
 using Corno.Services.Corno.Masters.Interfaces;
 using Corno.Services.Corno.Question_Bank.Interfaces;
+using Corno.Services.Corno.Question_Bank.Models;
+using DevExpress.XtraPrinting;
 using DevExpress.XtraRichEdit;
 using Kendo.Mvc.Extensions;
 using System;
@@ -27,13 +30,14 @@ public class PaperService : MainService<Paper>, IPaperService
     #region -- Constructors --
     public PaperService(ICornoService cornoService, IStructureService structureService,
         IDocumentService documentService, IMiscMasterService miscMasterService,
-        IRichEditDocumentService richEditDocumentService)
+        IRichEditDocumentService richEditDocumentService, ISubjectService subjectService)
     {
         _cornoService = cornoService;
         _structureService = structureService;
         _documentService = documentService;
         _miscMasterService = miscMasterService;
         _richEditDocumentService = richEditDocumentService;
+        _subjectService = subjectService;
 
         SetIncludes(nameof(Paper.PaperDetails));
     }
@@ -46,6 +50,7 @@ public class PaperService : MainService<Paper>, IPaperService
     private readonly IDocumentService _documentService;
     private readonly IMiscMasterService _miscMasterService;
     private readonly IRichEditDocumentService _richEditDocumentService;
+    private readonly ISubjectService _subjectService;
 
     #endregion
 
@@ -203,10 +208,16 @@ public class PaperService : MainService<Paper>, IPaperService
 
     public Paper GetQuestions(Paper model)
     {
+        LogHandler.LogInfo(
+            $"[PaperService.GetQuestions] Started. InstanceId={model?.InstanceId}, FacultyId={model?.FacultyId}, CourseId={model?.CourseId}, CoursePartId={model?.CoursePartId}, BranchId={model?.BranchId}, SubjectId={model?.SubjectId}, PaperCategoryId={model?.PaperCategoryId}");
+
         // Validate fields
         ValidateHeaderFields(model);
 
         var paper = CreatePaper(model);
+
+        LogHandler.LogInfo(
+            $"[PaperService.GetQuestions] Generated paper. NoOfSections={paper?.NoOfSections}, NoOfChapters={paper?.NoOfChapters}, NoOfQuestions={paper?.NoOfQuestions}, MaxMarks={paper?.MaxMarks}, PaperDetailsCount={paper?.PaperDetails?.Count ?? 0}");
 
         return paper;
     }
@@ -255,6 +266,79 @@ public class PaperService : MainService<Paper>, IPaperService
         }
     }
 
+    public static void AssignQuestionToDetail(PaperDetail detail, Question question)
+    {
+        if (detail == null || question == null)
+            return;
+
+        detail.QuestionId = question.Id;
+        detail.Description = question.Description;
+        detail.ModelAnswer = question.ModelAnswer;
+        detail.CoNo = question.CoNo ?? 0;
+        detail.Taxonomy = question.TaxonomySerialNo ?? 0;
+        detail.LearningPriorityId = question.LearningPriorityId ?? detail.LearningPriorityId;
+        if ((detail.DifficultyLevel ?? 0) <= 0)
+            detail.DifficultyLevel = question.DifficultyLevel;
+        if (question.ChapterId.ToInt() > 0)
+            detail.ChapterId = question.ChapterId;
+        detail.UpdateUserData();
+    }
+
+    public void ApplyGeneratedQuestions(IReadOnlyList<(int PaperDetailId, Question Question)> assignments)
+    {
+        if (assignments == null || assignments.Count == 0)
+            return;
+
+        foreach (var (paperDetailId, question) in assignments)
+        {
+            if (paperDetailId <= 0 || question?.Id is not > 0)
+                continue;
+
+            var detail = _cornoService.PaperDetailRepository.GetQuery()
+                .FirstOrDefault(d => d.Id == paperDetailId);
+            if (detail == null)
+                throw new Exception($"Paper detail {paperDetailId} not found.");
+
+            AssignQuestionToDetail(detail, question);
+        }
+
+        _cornoService.Save();
+    }
+
+    public void ReleasePaperQuestions(int paperId, string userId)
+    {
+        if (paperId <= 0)
+            throw new Exception("Invalid paper.");
+
+        var paper = GetById(paperId);
+        if (paper == null)
+            throw new Exception("Paper not found.");
+
+        // Unassign questions from rows; keep the structure fields intact.
+        var details = _cornoService.PaperDetailRepository.GetQuery()
+            .Where(d => d.PaperId == paperId)
+            .ToList();
+
+        foreach (var d in details)
+        {
+            if ((d.QuestionId ?? 0) <= 0)
+                continue;
+
+            d.QuestionId = 0;
+            d.Description = string.Empty;
+            d.ModelAnswer = string.Empty;
+            d.Taxonomy = 0;
+            d.CoNo = 0;
+            d.LearningPriorityId = 0;
+            d.ModifiedBy = userId;
+            d.ModifiedDate = DateTime.Now;
+        }
+
+        _cornoService.Save();
+
+        // Release logs + revert question status handled by QuestionService from controller.
+    }
+
     public void Save(Paper paper)
     {
         // Validate Fields
@@ -277,7 +361,12 @@ public class PaperService : MainService<Paper>, IPaperService
                 d.QuestionTypeId = newDetail?.QuestionTypeId;
                 //d.QuestionTypeName = GetQuestionTypeName(d.QuestionTypeId);
 
+                d.QuestionId = newDetail?.QuestionId;
                 d.Description = newDetail?.Description;
+                d.ModelAnswer = newDetail?.ModelAnswer;
+                d.CoNo = newDetail?.CoNo;
+                d.Taxonomy = newDetail?.Taxonomy;
+                d.LearningPriorityId = newDetail?.LearningPriorityId;
                 d.Marks = newDetail?.Marks;
             });
 
@@ -363,18 +452,137 @@ public class PaperService : MainService<Paper>, IPaperService
         return document;
     }
 
-    public RichEditDocumentServer DrawRichEdit(Paper paper)
+    public RichEditDocumentServer DrawRichEdit(Paper paper, bool includeModelAnswers = false, bool compactSpacing = false)
     {
-        /*if (paper.PaperDetails.Any(d => string.IsNullOrEmpty(d.Description)))
-            throw new Exception("One of more questions doesn't have description.");*/
-
         var existing = GetById(paper.Id);
         if (null == existing)
             throw new Exception("Question paper is either not available or already drawn.");
 
-        var documentServer = _richEditDocumentService.CreateWordFile(existing);
+        return _richEditDocumentService.CreateWordFile(existing, includeModelAnswers, compactSpacing);
+    }
 
-        return documentServer;
+    public byte[] ExportPaperPdf(int paperId, bool includeModelAnswers = false, bool compactSpacing = false)
+    {
+        var documentServer = DrawRichEdit(new Paper { Id = paperId }, includeModelAnswers, compactSpacing);
+        var exportFileName = GetPaperExportFileName(paperId, includeModelAnswers);
+
+        // Set both document and PDF export titles so Kendo PDFViewer download
+        // (which prefers document.info.title over defaultFileName) gets the right name.
+        documentServer.Document.DocumentProperties.Title = exportFileName;
+
+        using var pdfStream = new MemoryStream();
+        var options = new PdfExportOptions();
+        options.DocumentOptions.Title = exportFileName;
+        documentServer.ExportToPdf(pdfStream, options);
+        return pdfStream.ToArray();
+    }
+
+    public string GetPaperExportFileName(int paperId, bool includeModelAnswers = false)
+    {
+        var paper = GetById(paperId);
+        if (paper == null)
+            throw new Exception("Paper not found.");
+
+        var subject = _subjectService.GetById(paper.SubjectId);
+        var subjectCode = SanitizeName(!string.IsNullOrWhiteSpace(subject?.Code)
+            ? subject.Code
+            : subject?.ShortName ?? "Paper");
+        var subjectName = SanitizeName(!string.IsNullOrWhiteSpace(subject?.Name)
+            ? subject.Name
+            : "Subject").Replace(' ', '_');
+        var instanceId = paper.InstanceId ?? 0;
+        var setNo = paper.SerialNo ?? 0;
+
+        var fileName = $"{subjectCode.Replace(' ', '_')}_{instanceId}_{setNo}_{subjectName}";
+        return includeModelAnswers
+            ? $"{fileName}_ModelAnswer"
+            : fileName;
+    }
+
+    public PaperAnalysisDto BuildAnalysis(int paperId)
+    {
+        var existing = GetById(paperId);
+        if (null == existing)
+            throw new Exception("Question paper is either not available or already drawn.");
+
+        var subject = _subjectService.GetById(existing.SubjectId);
+        if (null == subject)
+            throw new Exception("Subject is not available.");
+
+        var detailCount = existing.PaperDetails.Count;
+        if (detailCount <= 0)
+            throw new Exception("Paper has no questions.");
+
+        var allTaxonomies = _miscMasterService.Get(p =>
+            p.MiscType == MiscConstants.Taxonomy, p => p).ToList();
+
+        return new PaperAnalysisDto
+        {
+            Id = paperId,
+            DifficultyDtos = existing.PaperDetails
+                .GroupBy(g => g.DifficultyLevel)
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var difficultyLevel = (DifficultyLevel)(first.DifficultyLevel ?? 1);
+                    return new PaperAnalysisDifficultyDto
+                    {
+                        DifficultyLevelId = (int)difficultyLevel,
+                        DifficultyLevelName = difficultyLevel.ToString(),
+                        Count = g.Count(),
+                        Percentage = g.Count() * 100.ToDouble() / detailCount
+                    };
+                }).ToList(),
+            TaxonomyDtos = allTaxonomies
+                .GroupBy(g => g.SerialNo)
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var appliedCount = existing.PaperDetails.Count(p => p.Taxonomy == first.SerialNo);
+                    return new PaperAnalysisTaxonomyDto
+                    {
+                        SerialNo = first.SerialNo ?? 0,
+                        TaxonomyName = first.Code,
+                        Count = appliedCount,
+                        Percentage = appliedCount * 100.ToDouble() / detailCount
+                    };
+                }).ToList(),
+            ChapterDtos = subject.SubjectChapterDetails
+                .GroupBy(g => g.SerialNo)
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var appliedCount = existing.PaperDetails.Count(p => p.ChapterId == first.SerialNo);
+                    return new PaperAnalysisChapterDto
+                    {
+                        SerialNo = first.SerialNo ?? 0,
+                        ChapterName = first.Name,
+                        Count = appliedCount,
+                        Percentage = (appliedCount * 100).ToDouble() / detailCount
+                    };
+                }).ToList()
+        };
+    }
+
+    public void DrawPaper(int paperId, bool requireDocumentContent)
+    {
+        var existing = GetById(paperId);
+        if (null == existing)
+            throw new Exception("Question paper is either not available or already drawn.");
+
+        if (requireDocumentContent)
+        {
+            if (existing.PaperDetails.Any(d => null == d.DocumentContent || d.DocumentContent?.Length <= 0))
+                throw new Exception("Paper is not yet completed. Please, complete it and then draw it");
+        }
+        else if (existing.PaperDetails.Any(d =>
+                     string.IsNullOrWhiteSpace(d.Description) || string.IsNullOrWhiteSpace(d.ModelAnswer)))
+        {
+            throw new Exception("Paper is not yet completed. All questions must have description and model answer before drawing.");
+        }
+
+        existing.Status = StatusConstants.Drawn;
+        UpdateAndSave(existing);
     }
 
     public string GetQuestionTypeName(int? questionTypeId)

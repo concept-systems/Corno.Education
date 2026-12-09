@@ -50,39 +50,6 @@
                 @{
                     Html.RenderPartial("Partial/Selection/_QuestionBank", Model);
                 }
-                <div class="form-group">
-                    <label for="ExistingStructureId" class="col-sm-2 control-label">Existing Structure :</label>
-                    <div class="col-sm-10">
-                        @(Html.Kendo().MultiColumnComboBox()
-                            .Name("ExistingStructureId")
-                            .DataTextField("Name")
-                            .DataValueField("Id")
-                            .HtmlAttributes(new { @class = "w-100" })
-                            .Filter(FilterType.Contains)
-                            .Placeholder("Select existing structure to copy from (optional)")
-                            .Columns(columns =>
-                            {
-                                columns.Add().Field("Id").Title("ID").Width("100px");
-                                columns.Add().Field("Name").Title("Name").Width("600px");
-                            })
-                            .DataSource(dataSource => dataSource
-                                .Read(read => read.Action("GetStructuresBySubject", "Corno").Data("filterStructures"))
-                                .ServerFiltering(true)
-                            )
-                            .Enable(false)
-                            .AutoBind(false)
-                            .CascadeFrom(ModelConstants.SubjectId)
-                            .Events(e => e.Change("onExistingStructureChange")))
-                        <script>
-                            function filterStructures() {
-                                return {
-                                    subjectId: $("#SubjectId").data("kendoMultiColumnComboBox").value(),
-                                    Filter: $("#ExistingStructureId").data("kendoMultiColumnComboBox") ? $("#ExistingStructureId").data("kendoMultiColumnComboBox").input.val() : ""
-                                };
-                            }
-                        </script>
-                    </div>
-                </div>
                 <hr />
                 <div class="form-group">
                     @Html.LabelFor(m => m.NoOfSections, "No. Of Sections :",
@@ -210,7 +177,7 @@
                                                 columns.Add().Field(ModelConstants.Name).Title(ModelConstants.Name).Width("600px");
                                             })
                                             .DataSource(dataSource => dataSource
-                                                .Read(read => read.Action("GetAllQuestionTypes", "Corno"))
+                                                .Read(read => read.Action("GetAllQuestionTypes", "Corno", new {area = ""}))
                                             ))
                                     </td>
                                     <td class="text-center">
@@ -278,41 +245,8 @@
         if (!selectedValue && '@Model.StructureDetails.Count' > 0) {
             submitForm("ClearControls")
         }
-
-        // Enable/disable ExistingStructureId based on SubjectId
-        var existingStructureCombo = $("#ExistingStructureId").data("kendoMultiColumnComboBox");
-        if (selectedValue) {
-            existingStructureCombo.enable(true);
-        } else {
-            existingStructureCombo.enable(false);
-            existingStructureCombo.value("");
-        }
     }
-
-    function onExistingStructureChange() {
-        // This function can be used to copy data from existing structure if needed
-        var existingStructureId = $("#ExistingStructureId").data("kendoMultiColumnComboBox").value();
-        console.log("Existing Structure selected: " + existingStructureId);
-    }
-
-    $(document).ready(function () {
-        // Enable/disable ExistingStructureId based on SubjectId selection
-        var subjectCombo = $("#SubjectId").data("kendoMultiColumnComboBox");
-        var existingStructureCombo = $("#ExistingStructureId").data("kendoMultiColumnComboBox");
-        
-        if (subjectCombo && existingStructureCombo) {
-            subjectCombo.bind("change", function() {
-                var subjectId = this.value();
-                if (subjectId) {
-                    existingStructureCombo.enable(true);
-                } else {
-                    existingStructureCombo.enable(false);
-                    existingStructureCombo.value("");
-                }
-            });
-        }
-    });
-
+    
     function onBoundChange(){
         console.log("event: bound change, Detail count : " + '@Model.StructureDetails.Count');
     }

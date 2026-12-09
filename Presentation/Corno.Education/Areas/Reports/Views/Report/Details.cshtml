@@ -1,6 +1,9 @@
 ﻿@using Kendo.Mvc.UI
 @{
     ViewBag.Title = "Details";
+    Layout = ViewBag.UseQbLayout == true
+        ? "~/Areas/Question Bank/Views/Shared/_Layout.cshtml"
+        : "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="row">

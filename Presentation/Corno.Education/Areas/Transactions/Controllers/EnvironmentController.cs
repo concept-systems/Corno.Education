@@ -40,11 +40,11 @@ public class EnvironmentController : UniversityController
         /*var environmentSetting = _cornoService.EnvironmentSettingRepository
             .Get(i => i.InstanceId == instanceId).FirstOrDefault();*/
         var environmentSetting = _cornoService.EnvironmentSettingRepository
-            .Get(i => i.Status == "A").LastOrDefault();
+            .Get(i => i.Status == "A").ToList().LastOrDefault();
         if (null == environmentSetting)
             throw new Exception("Environment settings is not available for status 'A'.");
 
-        // First save to Online Exam Database
+        // First save to Online Exam Database 
         model.InstanceId = environmentSetting.InstanceId;
         model.EnvironmentFee = environmentSetting.ExamFee;
         /*model.LateFee = environmentSetting.LateFee;
@@ -67,7 +67,7 @@ public class EnvironmentController : UniversityController
         /*var environmentSetting = _cornoService.EnvironmentSettingRepository
             .Get(i => i.InstanceId == instanceId).FirstOrDefault();*/
         var environmentSetting = _cornoService.EnvironmentSettingRepository
-            .Get(i => i.Status == "A").LastOrDefault();
+            .Get(i => i.Status == "A").ToList().LastOrDefault();
         if (null == environmentSetting)
             throw new Exception("Environment settings is not available for status 'A'.");
 

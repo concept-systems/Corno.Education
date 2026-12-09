@@ -1,4 +1,5 @@
 using Corno.Globals;
+using Corno.Logger;
 using Telerik.Reporting;
 using Telerik.Reporting.Processing;
 using Report = Telerik.Reporting.Report;
@@ -36,6 +37,7 @@ public partial class CollegeWiseRegistration : Report
     // Don't Delete. This event is specifically for picturebox null event.
     private void CollegeWiseRegistration_Error(object sender, ErrorEventArgs eventArgs)
     {
+        LogHandler.LogError(eventArgs.Exception);
         var procEl = (ProcessingElement)sender;
         procEl.Exception = null;
     }

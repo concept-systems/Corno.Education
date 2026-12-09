@@ -1,5 +1,11 @@
 ﻿@{
     ViewBag.Title = "Schedule of Examinations";
+    var pdfVirtualPath = "~/Content/Pdfs/ScheduleOfExamination.pdf";
+    var pdfPhysicalPath = Server.MapPath(pdfVirtualPath);
+    var pdfVersion = System.IO.File.Exists(pdfPhysicalPath)
+        ? System.IO.File.GetLastWriteTimeUtc(pdfPhysicalPath).Ticks.ToString()
+        : "0";
+    var pdfUrl = Url.Content(pdfVirtualPath) + "?v=" + pdfVersion + "#zoom=85&scrollbar=0&toolbar=0&navpanes=0";
 }
 
 <div class="row">
@@ -28,7 +34,7 @@
             </div>
 
             <div class="box-content padding-15 table-responsive">
-                <object width="100%" height="1200" data="~/Content/Pdfs/ScheduleOfExamination.pdf?#zoom=85&scrollbar=0&toolbar=0&navpanes=0"></object>
+                <object width="100%" height="1200" data="@pdfUrl"></object>
             </div>
             @*<a href="~/Content/Pdfs/BOE.pdf">~/Content/Pdfs/BOE.pdf</a>*@
         </div>

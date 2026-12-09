@@ -725,7 +725,7 @@ namespace Corno.Reports.Registration
             this.pictureBox2.Sizing = Telerik.Reporting.Drawing.ImageSizeMode.Stretch;
             this.pictureBox2.Style.TextAlign = Telerik.Reporting.Drawing.HorizontalAlign.Center;
             this.pictureBox2.Style.VerticalAlign = Telerik.Reporting.Drawing.VerticalAlign.Middle;
-            this.pictureBox2.Value = "= Fields.Photo";
+            this.pictureBox2.Value = "= IIf(Fields.Photo Is Null, Null, Fields.Photo)";
             // 
             // textBox1
             // 

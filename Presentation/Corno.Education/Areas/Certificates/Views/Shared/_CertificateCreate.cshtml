@@ -1,0 +1,271 @@
+@model Corno.Education.Areas.Certificates.Dtos.CertificateFormDto
+@using Corno.Education.Areas.Certificates.Config
+@using Corno.Education.Helpers
+@using Corno.Globals
+@using Corno.Globals.Constants
+@using Kendo.Mvc.UI
+@{
+    var type = (CertificateType)Model.CertificateTypeId;
+    ViewBag.Title = CertificateTypeHelper.GetDisplayName(type);
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var controllerName = ViewContext.RouteData.Values["controller"].ToString();
+    var showDetailGrid = type == CertificateType.Backlog
+        || type == CertificateType.Conversion
+        || type == CertificateType.Malpractices;
+}
+
+@if (TempData[ModelConstants.Success] != null)
+{
+    <script type="text/javascript">
+        bootbox.alert("@TempData[ModelConstants.Success]");
+    </script>
+}
+
+<style>
+    .cert-footer-actions { text-align: right; padding: 4px 0; }
+    .cert-footer-actions .k-button { margin-left: 8px; }
+</style>
+
+@using (Html.BeginForm("Create", controllerName, new { area = "Certificates" }, FormMethod.Post, new { id = "certForm" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+    @Html.HiddenFor(m => m.Id)
+    @Html.HiddenFor(m => m.CertificateTypeId)
+    @Html.HiddenFor(m => m.CollegeId)
+    @Html.HiddenFor(m => m.CourseId)
+    @Html.HiddenFor(m => m.BranchId)
+    @Html.HiddenFor(m => m.CentreId)
+    @Html.HiddenFor(m => m.FacultyId)
+    @Html.HiddenFor(m => m.InstanceId)
+    @Html.HiddenFor(m => m.FeeAmount)
+    @Html.HiddenFor(m => m.StudentName)
+    @Html.HiddenFor(m => m.Gender)
+    @Html.HiddenFor(m => m.StudentMobile)
+    @Html.HiddenFor(m => m.StudentEmail)
+    @Html.HiddenFor(m => m.Photo)
+    @Html.HiddenFor(m => m.CollegeName)
+    @Html.HiddenFor(m => m.CourseName)
+    @Html.HiddenFor(m => m.CoursePartName)
+    @Html.HiddenFor(m => m.BranchName)
+    @Html.HiddenFor(m => m.Cgpa)
+    @Html.HiddenFor(m => m.ProportionalPercentage)
+    @Html.HiddenFor(m => m.AdmissionYear)
+    @Html.HiddenFor(m => m.TransactionId)
+    @Html.HiddenFor(m => m.TransactionDate)
+
+    <div class="form-horizontal box-content">
+        <div class="k-card k-card-vertical">
+            <div class="k-card-header k-card-tertiary">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h4>@ViewBag.Title</h4>
+                    </div>
+                    <div class="col-sm-4 text-right">
+                        @if (Model.Id > 0)
+                        {
+                            if (type == CertificateType.Malpractices)
+                            {
+                                <select name="reportType" id="reportType" class="form-control input-sm" style="display:inline-block; width:auto; margin-right:8px;">
+                                    <option value="@ReportName.MalpracticeNoticeRpt">Notice to Student</option>
+                                    <option value="@ReportName.MalpracticeCollegeLetterRpt">Letter to College</option>
+                                    <option value="@ReportName.MalpracticeMeetingMinutesRpt">Meeting Minutes</option>
+                                    <option value="@ReportName.MalpracticePunishmentOrderRpt">Punishment Order</option>
+                                    <option value="@ReportName.MalpracticeSubjectDetailRpt">Subject Details</option>
+                                    <option value="@ReportName.MalpracticeCommitteeReportRpt">Committee Report</option>
+                                    <option value="@ReportName.MalpracticePaymentReceiptRpt">Payment Receipt</option>
+                                </select>
+                            }
+                            <button type="submit" name="submitType" value="Report" class="k-button k-button-md k-rounded-full k-button-outline k-button-outline-info">
+                                <i class="fa fa-print"></i> Report
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="k-card-body">
+                @Html.Partial("~/Areas/Certificates/Views/Shared/_CertificateFormFields.cshtml", Model)
+            </div>
+            <div class="k-card-footer">
+                <div class="cert-footer-actions">
+                    <button type="button" id="btnBack" class="k-button k-button-md k-rounded-full k-button-outline k-button-outline-info" onclick="onBackClick()">
+                        <i class="fa fa-arrow-left"></i> Back
+                    </button>
+                    @if (!Model.IsPaid)
+                    {
+                        <button type="submit" name="submitType" value="SendLink" class="k-button k-button-md k-rounded-full k-button-outline k-button-outline-info">
+                            <i class="fa fa-paper-plane"></i> Send Payment Link
+                        </button>
+                        <button type="submit" name="submitType" value="Save" class="k-button k-button-md k-rounded-full k-button-outline k-button-outline-info">
+                            <i class="fa fa-save"></i> Save
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    var certificateTypeId = @((int)type);
+    var showDetailGrid = @(showDetailGrid.ToString().ToLower());
+
+    function onBackClick() {
+        window.location.href = '@Url.Action("Index", "Home", new { area = "Certificates" })';
+    }
+
+    function formatGender(value) {
+        if (!value) return "-";
+        var g = (value + "").trim().toUpperCase();
+        if (g === "M" || g === "MALE") return "Male";
+        if (g === "F" || g === "FEMALE") return "Female";
+        return value;
+    }
+
+    function bindStudentPhoto(photo) {
+        $("#Photo").val(photo || "");
+        if (photo && photo !== "_") {
+            $("#imgStudentPhoto").attr("src", photo).show();
+            $("#lblNoPhoto").hide();
+        } else {
+            $("#imgStudentPhoto").attr("src", "").hide();
+            if ($("#lblNoPhoto").length === 0) {
+                $("#studentPhotoBox").append('<div class="no-photo" id="lblNoPhoto">No Photo</div>');
+            } else {
+                $("#lblNoPhoto").show();
+            }
+        }
+    }
+
+    function bindStudentInfo(data) {
+        $("#PrnNo").val(data.student.PrnNo);
+        $("#StudentName").val(data.student.StudentName);
+        $("#Gender").val(data.student.Gender);
+        $("#StudentMobile").val(data.student.StudentMobile);
+        $("#StudentEmail").val(data.student.StudentEmail);
+        $("#CollegeId").val(data.student.CollegeId);
+        $("#CourseId").val(data.student.CourseId);
+        $("#BranchId").val(data.student.BranchId);
+        $("#CentreId").val(data.student.CentreId);
+        $("#FacultyId").val(data.student.FacultyId);
+        $("#CollegeName").val(data.student.CollegeName);
+        $("#CourseName").val(data.student.CourseName);
+        $("#CoursePartName").val(data.student.CoursePartName);
+        $("#BranchName").val(data.student.BranchName);
+        $("#Cgpa").val(data.cgpa);
+        $("#ProportionalPercentage").val(data.proportionalPercentage);
+        $("#AdmissionYear").val(data.student.AdmissionYear);
+        if (data.feeAmount != null) {
+            $("#FeeAmount").val(data.feeAmount);
+        }
+
+        $("#lblStudentName").text(data.student.StudentName || "-");
+        $("#lblGender").text(formatGender(data.student.Gender));
+        $("#lblMobile").text(data.student.StudentMobile || "-");
+        $("#lblEmail").text(data.student.StudentEmail || "-");
+        $("#lblCollege").text(data.student.CollegeName || "-");
+        $("#lblCourse").text(data.student.CourseName || "-");
+        $("#lblSemester").text(data.student.CoursePartName || "-");
+        $("#lblBranch").text(data.student.BranchName || "-");
+        $("#lblFeeAmount").text(data.feeAmount != null ? "Rs. " + Math.round(data.feeAmount) : "-");
+        $("#lblCgpa").text(data.cgpa != null ? data.cgpa : "-");
+        $("#lblProportionalPercentage").text(data.proportionalPercentage != null ? data.proportionalPercentage : "-");
+        bindStudentPhoto(data.student.Photo);
+
+        if (data.remark && certificateTypeId === @((int)CertificateType.FirstAttempt)) {
+            $("#Remark").val(data.remark);
+        }
+
+        $("#studentInfoPanel").show();
+    }
+
+    function normalizeGridRows(rows) {
+        return (rows || []).map(function (row, idx) {
+            var normalized = {
+                SerialNo: idx + 1,
+                CoursePartId: row.CoursePartId || row.coursePartId,
+                CoursePartName: row.CoursePartName || row.coursePartName || '',
+                SubjectId: row.SubjectId || row.subjectId,
+                SubjectCode: row.SubjectCode || row.subjectCode || '',
+                SubjectName: row.SubjectName || row.subjectName || '',
+                SessionName: row.SessionName || row.sessionName || '',
+                MarksObtained: row.MarksObtained || row.marksObtained || '',
+                Remark: row.Remark || row.remark || '',
+                CopyAttempted: row.CopyAttempted || row.copyAttempted || '',
+                Description: row.Description || row.description || '',
+                IsSelected: row.IsSelected != null ? row.IsSelected : (row.isSelected != null ? row.isSelected : false),
+                Sgpa: row.Sgpa != null ? row.Sgpa : row.sgpa,
+                ProportionalPercent: row.ProportionalPercent != null ? row.ProportionalPercent : row.proportionalPercent
+            };
+            return normalized;
+        });
+    }
+
+    function onCertificateGridDataBound(e) {
+        var data = e.sender.dataSource.data();
+        for (var i = 0; i < data.length; i++) {
+            data[i].set("SerialNo", i + 1);
+        }
+    }
+
+    function bindDetailGrid(data) {
+        if (!showDetailGrid) {
+            return;
+        }
+
+        var grid = $("#certificateDetailGrid").data("kendoGrid");
+        if (!grid) {
+            return;
+        }
+
+        if (certificateTypeId === @((int)CertificateType.Conversion)) {
+            grid.dataSource.data(normalizeGridRows(data.semesterRows));
+        } else {
+            grid.dataSource.data(normalizeGridRows(data.subjectRows));
+        }
+
+        $("#detailGridPanel").show();
+    }
+
+    $(function () {
+        if ($("#lblStudentName").text().trim()) {
+            $("#studentInfoPanel").show();
+        }
+        if (showDetailGrid) {
+            var grid = $("#certificateDetailGrid").data("kendoGrid");
+            if (grid && grid.dataSource.data().length > 0) {
+                grid.dataSource.data(normalizeGridRows(grid.dataSource.data().toJSON()));
+                $("#detailGridPanel").show();
+            }
+        }
+
+        $("#btnSearchPrn").click(function () {
+            var prn = $("#PrnNo").val();
+            if (!prn) {
+                bootbox.alert("Enter PRN or Seat No");
+                return;
+            }
+
+            $.getJSON('@Url.Action("GetStudentDetails", controllerName, new { area = "Certificates" })', { prn: prn }, function (data) {
+                if (data.success) {
+                    if (data.existing && data.redirectUrl) {
+                        window.location.href = data.redirectUrl;
+                        return;
+                    }
+                    bindStudentInfo(data);
+                    bindDetailGrid(data);
+                } else {
+                    bootbox.alert(data.message || "Student not found");
+                }
+            });
+        });
+
+        $("#PrnNo").keypress(function (e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                $("#btnSearchPrn").click();
+            }
+        });
+    });
+</script>

@@ -11,10 +11,12 @@ using DevExpress.XtraPrinting.Native;
 using DevExpress.XtraRichEdit;
 using DevExpress.XtraRichEdit.API.Native;
 using EnumsNET;
+using HtmlAgilityPack;
 using Kendo.Mvc.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -52,6 +54,8 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
 
     private readonly string _defaultFont;
     readonly List<int> _theoryCategories = new() { 2, 48 };
+    private bool _includeModelAnswers;
+    private bool _compactSpacing;
     #endregion
 
     #region -- Private Methods --
@@ -103,6 +107,140 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         //AddHorizontalLine(document);
 
         document.InsertText(document.Range.End, "\n");
+    }
+
+    private string BuildMiddleCellHtml(string htmlText, PaperDetail paperDetail)
+    {
+        if (string.IsNullOrEmpty(htmlText))
+            htmlText = string.Empty;
+
+        if (!_includeModelAnswers || paperDetail == null || string.IsNullOrWhiteSpace(paperDetail.ModelAnswer))
+            return PrepareHtmlForInsert(htmlText);
+
+        return PrepareHtmlForInsert(htmlText + "<p><strong>Model Answer:</strong></p>" + paperDetail.ModelAnswer);
+    }
+
+    private string PrepareHtmlForInsert(string html)
+    {
+        if (string.IsNullOrEmpty(html))
+            return html ?? string.Empty;
+        return _compactSpacing ? NormalizeHtmlForPreview(html) : html;
+    }
+
+    private static string NormalizeHtmlForPreview(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+            return html ?? string.Empty;
+
+        // Preserve mid-line spaces/nbsp; only collapse stacked breaks and empty paragraphs.
+        html = Regex.Replace(html, @"(?:<br\s*/?>\s*){2,}", "<br/>", RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"<p[^>]*>\s*(?:<br\s*/?>)?\s*</p>", string.Empty, RegexOptions.IgnoreCase);
+
+        try
+        {
+            var doc = new HtmlAgilityPack.HtmlDocument();
+            doc.LoadHtml(html);
+
+            TrimTextNodeLineEdges(doc);
+            RemoveEmptyPreviewParagraphs(doc);
+
+            HtmlNode previousBr = null;
+            foreach (var br in doc.DocumentNode.SelectNodes("//br")?.ToList() ?? [])
+            {
+                if (previousBr != null && IsAdjacentBreak(previousBr, br))
+                {
+                    br.Remove();
+                    continue;
+                }
+                previousBr = br;
+            }
+
+            // Paragraphs that become empty after edge-trim should also be removed.
+            RemoveEmptyPreviewParagraphs(doc);
+
+            return doc.DocumentNode.InnerHtml;
+        }
+        catch (Exception ex)
+        {
+            LogHandler.LogError(ex);
+            return html;
+        }
+    }
+
+    /// <summary>
+    /// Trims leading/trailing whitespace (including NBSP) on each line of text nodes,
+    /// while preserving intentional mid-line spaces and NBSP.
+    /// </summary>
+    private static void TrimTextNodeLineEdges(HtmlAgilityPack.HtmlDocument doc)
+    {
+        var textNodes = doc.DocumentNode.SelectNodes("//text()")?.OfType<HtmlTextNode>().ToList();
+        if (textNodes == null || textNodes.Count == 0)
+            return;
+
+        foreach (var textNode in textNodes)
+        {
+            var original = textNode.Text;
+            if (string.IsNullOrEmpty(original))
+                continue;
+
+            var decoded = HtmlEntity.DeEntitize(original);
+            var trimmed = TrimLineEdges(decoded);
+            if (!string.Equals(trimmed, decoded, StringComparison.Ordinal))
+                textNode.Text = trimmed;
+        }
+    }
+
+    private static string TrimLineEdges(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+
+        var lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+        for (var i = 0; i < lines.Length; i++)
+            lines[i] = lines[i].Trim();
+
+        if (lines.Length == 1)
+            return lines[0];
+
+        var separator = text.Contains("\r\n") ? "\r\n" : text.Contains("\n") ? "\n" : "\r";
+        return string.Join(separator, lines);
+    }
+
+    private static void RemoveEmptyPreviewParagraphs(HtmlAgilityPack.HtmlDocument doc)
+    {
+        var emptyParagraphs = doc.DocumentNode.SelectNodes("//p")?
+            .Where(p =>
+                string.IsNullOrWhiteSpace(HtmlEntity.DeEntitize(p.InnerText ?? string.Empty)) &&
+                p.SelectNodes(".//img|.//math|.//table|.//object|.//embed") == null)
+            .ToList();
+        emptyParagraphs?.ForEach(p => p.Remove());
+    }
+
+    private static bool IsAdjacentBreak(HtmlNode previousBr, HtmlNode currentBr)
+    {
+        var node = previousBr.NextSibling;
+        while (node != null && node != currentBr)
+        {
+            if (node.NodeType == HtmlNodeType.Text && !string.IsNullOrWhiteSpace(node.InnerText))
+                return false;
+            if (node.NodeType == HtmlNodeType.Element &&
+                !string.Equals(node.Name, "br", StringComparison.OrdinalIgnoreCase))
+                return false;
+            node = node.NextSibling;
+        }
+        return node == currentBr;
+    }
+
+    private void CompactInsertedParagraphs(Document document, DocumentRange range)
+    {
+        if (!_compactSpacing || range == null)
+            return;
+
+        var pp = document.BeginUpdateParagraphs(range);
+        pp.SpacingBefore = 0;
+        pp.SpacingAfter = 0;
+        pp.LineSpacingType = ParagraphLineSpacing.Single;
+        document.EndUpdateParagraphs(pp);
     }
 
     private void CreateSections(Paper paper, Document document)
@@ -161,19 +299,34 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                             case QuestionType.ShortAnswer:
                             case QuestionType.ShortNotes:
                             {
-                                // Add Question text
-                                string[] words =
-                                [
-                                    "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE",
-                                    "TEN"
-                                ];
-                                var attemptText =
-                                    $"Attempt ANY {words[structureDetail.AttemptCount ?? 0]} of the following: ({questionType})";
-                                var firstOrDefault = paperDetails.FirstOrDefault();
-                                coNo = GetCoNoString(firstOrDefault?.CoNo ?? 0, firstOrDefault?.Taxonomy ?? 0);// $"CO{firstOrDefault?.CoNo} BT{}";
-                                AddQuestionRow(document, tableSections, structureDetail, attemptText, coNo,
-                                    paperDetails.Count);
-                                AddAttemptRow(document, tableSections, paperDetails);
+                                // Single option: show as direct question (same as Long Answer).
+                                if (paperDetails.Count == 1)
+                                {
+                                    var paperDetail = paperDetails[0];
+                                    var htmlText = ConvertByteArrayToHtml(paperDetail);
+                                    coNo = GetCoNoString(paperDetail?.CoNo ?? 0, paperDetail?.Taxonomy ?? 0);
+                                    AddQuestionRow(document, tableSections, structureDetail, htmlText, coNo, 1,
+                                        paperDetail);
+                                }
+                                else
+                                {
+                                    // Add Question text
+                                    string[] words =
+                                    [
+                                        "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE",
+                                        "TEN"
+                                    ];
+                                    var attemptCount = structureDetail.AttemptCount ?? 0;
+                                    var optionCount = structureDetail.NofOptions ?? paperDetails.Count;
+                                    // Omit "ANY x OF" when student must attempt all options.
+                                    var attemptText = attemptCount < optionCount
+                                        ? $"Attempt ANY {words[attemptCount]} of the following: ({questionType})"
+                                        : $"Attempt the following: ({questionType})";
+                                    coNo = string.Empty;
+                                    AddQuestionRow(document, tableSections, structureDetail, attemptText, coNo,
+                                        paperDetails.Count);
+                                    AddAttemptRow(document, tableSections, paperDetails);
+                                }
                             }
                                 break;
                             case QuestionType.Mcq:
@@ -191,7 +344,7 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                                     var paperDetail = paperDetails[index];
                                     var htmlText = ConvertByteArrayToHtml(paperDetail);
                                     coNo = GetCoNoString(paperDetail?.CoNo ?? 0, paperDetail?.Taxonomy ?? 0); //$"CO{paperDetail?.CoNo} BT{paperDetail.Taxonomy}";
-                                    AddQuestionRow(document, tableSections, structureDetail, htmlText, coNo);
+                                    AddQuestionRow(document, tableSections, structureDetail, htmlText, coNo, 1, paperDetail);
                                     if (index < paperDetails.Count - 1)
                                         AddOrRow(document, tableSections);
                                 }
@@ -225,7 +378,12 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
                             {
                                 "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"
                             };
-                            var attemptText = $"Attempt ANY {words[structureDetail.AttemptCount ?? 0]} of the following: ({questionType})";
+                            var attemptCount = structureDetail.AttemptCount ?? 0;
+                            var optionCount = structureDetail.NofOptions ?? paperDetails.Count;
+                            // Omit "ANY x OF" when student must attempt all options.
+                            var attemptText = attemptCount < optionCount
+                                ? $"Attempt ANY {words[attemptCount]} of the following: ({questionType})"
+                                : $"Attempt the following: ({questionType})";
                             AddQuestionRow(document, tableSections, structureDetail, attemptText, string.Empty, paperDetails.Count);
                             AddAttemptRow(document, tableSections, paperDetails);
                         }
@@ -392,8 +550,8 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         AddBlankRow(table);
     }
 
-    private void AddQuestionRow(Document document, Table table,
-        StructureDetail structureDetail, string htmlText, string coNo, int questionCount = 1)
+    private void AddQuestionRow(Document document, Table table, StructureDetail structureDetail, string htmlText, 
+        string coNo, int questionCount = 1, PaperDetail paperDetail = null)
     {
         table.BeginUpdate();
 
@@ -406,19 +564,19 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         document.InsertText(row.Cells[0].Range.Start, $"Q. {structureDetail.QuestionNo}");
 
         // Insert second cell
-        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start, htmlText);
-        // Align the text to the left
-        var pp = document.BeginUpdateParagraphs(questionRange);
-        pp.Alignment = ParagraphAlignment.Left;
-        pp.Style.FontName = _defaultFont;
-        pp.Style.FontSize = 12F;
-        document.EndUpdateParagraphs(pp);
+        var middleHtml = ConvertHtmlBreaksToParagraphs(BuildMiddleCellHtml(htmlText, paperDetail));
+        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start, middleHtml);
+        CompactInsertedParagraphs(document, questionRange);
 
         // Insert third cell
-        document.InsertText(row.Cells[2].Range.Start,
+        var coNoRange = document.InsertText(row.Cells[2].Range.Start,
             questionCount > 1 ? $"{coNo} ({structureDetail.Marks}x{structureDetail.AttemptCount})" : $"{coNo} ({structureDetail.Marks})");
+        AlignParagraphs(document, coNoRange, ParagraphAlignment.Right);
 
         table.EndUpdate();
+
+        // After EndUpdate so HTML text-align:justify styles do not override alignment.
+        FormatInsertedQuestionHtml(document, row.Cells[1].Range, QuestionContentWidthInches);
     }
 
     private void AddMcqQuestionRow(Document document, Table table,
@@ -435,15 +593,13 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         document.InsertText(row.Cells[0].Range.Start, $"Q. {structureDetail.QuestionNo}");
 
         // Insert second cell
-        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start, htmlText);
-        // Align the text to the left
-        var pp = document.BeginUpdateParagraphs(questionRange);
-        pp.Alignment = ParagraphAlignment.Left;
-        pp.Style.FontName = _defaultFont;
-        pp.Style.FontSize = 12F;
-        document.EndUpdateParagraphs(pp);
+        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start,
+            ConvertHtmlBreaksToParagraphs(PrepareHtmlForInsert(htmlText)));
+        CompactInsertedParagraphs(document, questionRange);
 
         table.EndUpdate();
+
+        FormatInsertedQuestionHtml(document, row.Cells[1].Range, QuestionContentWidthInches);
     }
 
     private void AddMcqRow(Document document, Table table,
@@ -460,18 +616,16 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         document.InsertText(row.Cells[0].Range.Start, $"{paperDetail.SerialNo})");
 
         // Insert second cell
-        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start, htmlText);
-        // Align the text to the left
-        var pp = document.BeginUpdateParagraphs(questionRange);
-        pp.Alignment = ParagraphAlignment.Left;
-        pp.Style.FontName = _defaultFont;
-        pp.Style.FontSize = 12F;
-        document.EndUpdateParagraphs(pp);
+        var middleHtml = ConvertHtmlBreaksToParagraphs(BuildMiddleCellHtml(htmlText, paperDetail));
+        var questionRange = document.InsertHtmlText(row.Cells[1].Range.Start, middleHtml);
+        CompactInsertedParagraphs(document, questionRange);
 
         // Insert third cell
         document.InsertText(row.Cells[2].Range.Start, $"{coNo}  ({paperDetail.Marks})");
 
         table.EndUpdate();
+
+        FormatInsertedQuestionHtml(document, row.Cells[1].Range, QuestionContentWidthInches);
     }
 
     private void AddOrRow(Document document, Table table)
@@ -516,77 +670,78 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
 
     private void AddAttemptRow(Document document, Table table, List<PaperDetail> paperDetails)
     {
-        var mainRow = AddBlankRow(table);
-        SetQuestionRowCellWidths(mainRow);
-
-        // Calculate combined width of 2nd and 3rd cells
-        var widthSecond = mainRow.Cells[1].PreferredWidth;
-        var widthThird = mainRow.Cells[2].PreferredWidth;
-        var totalWidth = widthSecond + widthThird;
-
-        // Create nested table inside 2nd cell
-        var tableAttempt = document.Tables.Create(mainRow.Cells[1].Range.Start, 1, 3, AutoFitBehaviorType.FixedColumnWidth);
-
-        tableAttempt.BeginUpdate();
-
-        // Set nested table width equal to combined width of 2nd and 3rd cells
-        tableAttempt.PreferredWidthType = WidthType.Fixed;
-        tableAttempt.PreferredWidth = totalWidth - 300;
-
-
-        // ✅ Column width logic:
-        // Attempt table column 1 + column 2 = widthSecond
-        // Attempt table column 3 = widthThird
-        var col1Width = 100; // letter column (fixed small width)
-        var col2Width = widthSecond - col1Width; // remaining space of second column
-        var col3Width = widthThird; // same as main row's third column
-
-
-        // Adjust column widths inside nested table
-        tableAttempt.Rows[0].Cells[0].PreferredWidth = col1Width; // letter column
-        tableAttempt.Rows[0].Cells[1].PreferredWidth = col2Width; // question column
-        tableAttempt.Rows[0].Cells[2].PreferredWidth = col3Width; // CoNo column
-
         var index = 0;
         foreach (var detail in paperDetails)
         {
-            var attemptRow = AddBlankRow(tableAttempt);
-            //SetAttemptRowCellWidths(attemptRow);
+            table.BeginUpdate();
 
-            attemptRow.Cells[0].PreferredWidth = col1Width;
-            attemptRow.Cells[1].PreferredWidth = col2Width;
-            attemptRow.Cells[2].PreferredWidth = col3Width;
+            var attemptRow = AddBlankRow(table);
+            SetQuestionRowCellWidths(attemptRow);
 
+            var middleCell = attemptRow.Cells[1];
+            var letterWidth = Units.InchesToDocumentsF(0.4F);
+            // Right padding on content forces wrap before the cell edge (avoids last-char clip).
+            var contentRightPadding = Units.InchesToDocumentsF(0.17F);
+            var usableWidth = middleCell.PreferredWidth
+                - middleCell.LeftPadding
+                - middleCell.RightPadding;
+            var contentWidth = usableWidth - letterWidth;
+
+            var nestedTable = document.Tables.Create(
+                middleCell.Range.Start, 1, 2, AutoFitBehaviorType.FixedColumnWidth);
+
+            nestedTable.BeginUpdate();
+            nestedTable.PreferredWidthType = WidthType.Fixed;
+            nestedTable.PreferredWidth = usableWidth;
+
+            var nestedRow = AddBlankRow(nestedTable);
+            nestedRow.Cells[0].PreferredWidthType = WidthType.Fixed;
+            nestedRow.Cells[0].PreferredWidth = letterWidth;
+            nestedRow.Cells[0].VerticalAlignment = TableCellVerticalAlignment.Top;
+            nestedRow.Cells[0].WordWrap = false;
+            nestedRow.Cells[1].PreferredWidthType = WidthType.Fixed;
+            nestedRow.Cells[1].PreferredWidth = contentWidth;
+            nestedRow.Cells[1].VerticalAlignment = TableCellVerticalAlignment.Top;
+            nestedRow.Cells[1].WordWrap = true;
+            nestedRow.Cells[1].RightPadding = contentRightPadding;
 
             var letter = (char)('a' + index);
-            document.InsertHtmlText(attemptRow.Cells[0].Range.Start, $"{letter})");
+            document.InsertText(nestedRow.Cells[0].Range.Start, $"{letter})");
 
+            DocumentRange htmlRange = null;
             if (!string.IsNullOrEmpty(detail.Description))
             {
                 var htmlContent = ConvertByteArrayToHtml(detail);
                 var html = MergeFirstParagraphIntoHost(htmlContent);
-                document.InsertHtmlText(attemptRow.Cells[1].Range.Start, html);
+                html = ConvertHtmlBreaksToParagraphs(BuildMiddleCellHtml(html, detail));
+                htmlRange = document.InsertHtmlText(nestedRow.Cells[1].Range.Start, html);
+                CompactInsertedParagraphs(document, htmlRange);
             }
             else
             {
                 var htmlContent = ConvertByteArrayToHtml(detail);
-                document.InsertHtmlText(attemptRow.Cells[1].Range.Start, htmlContent);
+                var html = ConvertHtmlBreaksToParagraphs(BuildMiddleCellHtml(htmlContent, detail));
+                htmlRange = document.InsertHtmlText(nestedRow.Cells[1].Range.Start, html);
+                CompactInsertedParagraphs(document, htmlRange);
             }
 
-            var coNo = GetCoNoString(detail.CoNo ?? 0, detail.Taxonomy ?? 0);// $"CO{detail?.CoNo} BT{detail.Taxonomy}";
-            document.InsertHtmlText(attemptRow.Cells[2].Range.Start, coNo);
+            if (nestedTable.Rows.Count > 1)
+                nestedTable.Rows.RemoveAt(0);
 
+            SetTableBorder(nestedTable, TableBorderLineStyle.Nil);
+            nestedTable.EndUpdate();
+
+            // Apply after EndUpdate so HTML paragraph styles do not win over alignment.
+            var attemptContentInches = Units.DocumentsToInchesF(contentWidth - contentRightPadding);
+            FormatInsertedQuestionHtml(document, nestedTable.Rows[0].Cells[1].Range, attemptContentInches);
+
+            var coNo = GetCoNoString(detail.CoNo ?? 0, detail.Taxonomy ?? 0);
+            var coNoRange = document.InsertText(attemptRow.Cells[2].Range.Start, coNo);
+            AlignParagraphs(document, coNoRange, ParagraphAlignment.Right);
+
+            table.EndUpdate();
             index++;
         }
-
-        // Remove first blank row if added
-        if (tableAttempt.Rows.Count > 1)
-            tableAttempt.Rows.RemoveAt(0);
-
-        // Make nested table borderless
-        SetTableBorder(tableAttempt, TableBorderLineStyle.Nil);
-
-        tableAttempt.EndUpdate();
     }
 
     //private void AddAttemptRow(Document document, Table table, List<PaperDetail> paperDetails)
@@ -644,11 +799,102 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         cp.Underline = UnderlineType.None;
         document.EndUpdateCharacters(cp);
 
+        AlignParagraphs(document, range, ParagraphAlignment.Center);
+    }
+
+    private void AlignParagraphs(Document document, DocumentRange range, ParagraphAlignment alignment)
+    {
         var pp = document.BeginUpdateParagraphs(range);
-        pp.Alignment = ParagraphAlignment.Center;
+        pp.Alignment = alignment;
         pp.Style.FontName = _defaultFont;
         pp.Style.FontSize = 12F;
+        if (_compactSpacing)
+        {
+            pp.SpacingBefore = 0;
+            pp.SpacingAfter = 0;
+            pp.LineSpacingType = ParagraphLineSpacing.Single;
+        }
         document.EndUpdateParagraphs(pp);
+    }
+
+    // Middle question column width from SetQuestionRowCellWidths (cells[1] = 6.4").
+    private const float QuestionContentWidthInches = 6.2F;
+
+    /// <summary>
+    /// Neutralize CSS justify/line-height and turn &lt;br&gt; into paragraph breaks so each
+    /// visual line can be left-aligned when it fits on one line (editor-like vertical spacing).
+    /// </summary>
+    private static string ConvertHtmlBreaksToParagraphs(string html)
+    {
+        if (string.IsNullOrEmpty(html))
+            return html ?? string.Empty;
+
+        // Description HTML often has text-align:justify and line-height > 1 — that adds gaps in preview.
+        html = Regex.Replace(html, @"text-align\s*:\s*justify", "text-align:left", RegexOptions.IgnoreCase);
+        // Stop at ';' or '}' — if line-height is the last CSS property (no ';'),
+        // [^;]+ would otherwise eat past '}' and destroy the HTML (blank questions in preview).
+        html = Regex.Replace(html, @"line-height\s*:\s*[^;""'}]+;?", "line-height:1;", RegexOptions.IgnoreCase);
+        // Do not rewrite margin via regex — same trailing-property bug; SpacingBefore/After=0 handles it.
+        html = Regex.Replace(html, @"<br\s*/?>", "</p><p>", RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"<p[^>]*>\s*</p>", string.Empty, RegexOptions.IgnoreCase);
+        return html;
+    }
+
+    /// <summary>
+    /// Match MathType editor: no extra vertical gaps; left for single-line, justify only when wrapping.
+    /// </summary>
+    private void FormatInsertedQuestionHtml(Document document, DocumentRange range, float maxWidthInches)
+    {
+        if (range == null)
+            return;
+
+        var paragraphs = document.Paragraphs.Get(range);
+        foreach (Paragraph paragraph in paragraphs)
+        {
+            var text = (document.GetText(paragraph.Range) ?? string.Empty)
+                .Replace("\v", " ")
+                .Replace("\u2028", " ")
+                .Replace("\r", " ")
+                .Replace("\n", " ")
+                .Trim();
+
+            // Prefer left for short/single-line text (exam stems & MCQ options).
+            var alignment = text.Length <= 100 || TextFitsOnSingleLine(text, maxWidthInches)
+                ? ParagraphAlignment.Left
+                : ParagraphAlignment.Justify;
+
+            var pp = document.BeginUpdateParagraphs(paragraph.Range);
+            pp.Alignment = alignment;
+            pp.Style.FontName = _defaultFont;
+            pp.Style.FontSize = 12F;
+            // Always collapse vertical spacing so preview matches the editor (independent of compactSpacing).
+            pp.SpacingBefore = 0;
+            pp.SpacingAfter = 0;
+            pp.LineSpacingType = ParagraphLineSpacing.Single;
+            document.EndUpdateParagraphs(pp);
+        }
+    }
+
+    private bool TextFitsOnSingleLine(string text, float maxWidthInches)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+
+        try
+        {
+            var maxWidthPoints = maxWidthInches * 72f;
+            using var font = new Font(_defaultFont, 12f, FontStyle.Regular, GraphicsUnit.Point);
+            using var image = new Bitmap(1, 1);
+            using var graphics = Graphics.FromImage(image);
+            graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            var size = graphics.MeasureString(text, font, int.MaxValue, StringFormat.GenericTypographic);
+            return size.Width <= maxWidthPoints * 0.98f;
+        }
+        catch
+        {
+            // If measurement fails, keep left — never stretch short lines.
+            return true;
+        }
     }
 
     private static void SetTableBorder(Table table, TableBorderLineStyle borderLineStyle)
@@ -678,11 +924,10 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
     private static void SetQuestionRowCellWidths(TableRow row)
     {
         SetTableCellWidth(row.Cells[0], 0.69F);
-        SetTableCellWidth(row.Cells[1], 6.0F);
-        SetTableCellWidth(row.Cells[2], 2.0F);
-        /*SetTableCellWidth(row.Cells[0], 0.69F);
-        SetTableCellWidth(row.Cells[1], 6.4F);
-        SetTableCellWidth(row.Cells[2], 0.6F);*/
+        SetTableCellWidth(row.Cells[1], WidthType.Fixed, TableCellVerticalAlignment.Top, true, 6.4F);
+        SetTableCellWidth(row.Cells[2], 1.6F);
+        // Keep CoNo / marks off the page edge
+        row.Cells[2].RightPadding = Units.InchesToDocumentsF(0.2F);
     }
 
     private static void SetAttemptRowCellWidths(TableRow row)
@@ -901,7 +1146,7 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
         firstSection.Margins.Top = 100f;
         firstSection.Margins.Bottom = 5f;
         firstSection.Margins.Left = 150f;       // 150f = 1.5 cm 
-        firstSection.Margins.Right = 50f;
+        firstSection.Margins.Right = 20f;
         firstSection.Margins.HeaderOffset = 0f;
         firstSection.Margins.FooterOffset = 50f;
 
@@ -936,8 +1181,12 @@ public class RichEditDocumentService : BaseService, IRichEditDocumentService
     #endregion
 
     #region -- Public Methods --
-    public RichEditDocumentServer CreateWordFile(Paper paper)
+    public RichEditDocumentServer CreateWordFile(Paper paper, bool includeModelAnswers = false, bool compactSpacing = false)
     {
+        _includeModelAnswers = includeModelAnswers;
+        compactSpacing = false; // TODO: Remove this after testing  
+        _compactSpacing = false; //compactSpacing;
+
         // Load data into RichEditControl
         var richEditDocumentServer = new RichEditDocumentServer();
         var document = richEditDocumentServer.Document;

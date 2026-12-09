@@ -133,7 +133,7 @@ public class ScheduleController : CornoController
                     break;
             }
 
-            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty });
+            return RedirectToAction("Details", "Report", new { area = "Reports", reportName = nameof(EnrollmentRpt), description = string.Empty, useQbLayout = true });
         }
         catch (Exception exception)
         {

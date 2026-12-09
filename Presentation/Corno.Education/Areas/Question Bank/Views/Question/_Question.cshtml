@@ -1,4 +1,5 @@
-﻿@using Corno.Data.Corno.Question_Bank.Dtos
+﻿@using System.Web
+@using Corno.Data.Corno.Question_Bank.Dtos
 @using Corno.Education.Helpers
 @using Corno.Globals.Constants
 @using Kendo.Mvc.UI
@@ -12,9 +13,16 @@
 @if (TempData["Success"] != null)
 {
     <script type="text/javascript">
-        bootbox.alert("@TempData["Success"]")
+        bootbox.alert("@Html.Raw(HttpUtility.JavaScriptStringEncode(TempData["Success"].ToString()))")
     </script>
     TempData["Success"] = null;
+}
+@if (TempData["Error"] != null)
+{
+    <script type="text/javascript">
+        bootbox.alert("@Html.Raw(HttpUtility.JavaScriptStringEncode(TempData["Error"].ToString()))")
+    </script>
+    TempData["Error"] = null;
 }
 
 <style>
@@ -90,7 +98,8 @@
                                 })
                                 .DataSource(dataSource => dataSource
                                     .Read(read => read.Action("GetChapters", "Question", new {Model.SubjectId, Model.PaperCategoryId}))
-                                ))
+                                )
+                                .Events(e => e.Change("onChapterChange")))
                         </td>
                         <td></td>
                         <td class="auto-width">Sub Unit <span class="required-star">*</span> :</td>
@@ -118,7 +127,8 @@
                                     new { Id = 8, Name = "SubUnit 8" },
                                     new { Id = 9, Name = "SubUnit 9" },
                                     new { Id = 10, Name = "SubUnit 10" }
-                                }))
+                                })
+                                .Events(e => e.Change("onSubUnitChange")))
                         </td>
                     </tr>
                     <tr>
@@ -155,9 +165,9 @@
                                 function onQuestionTypeChange() {
                                     var questionTypeComboBox = $("#QuestionTypeId").data("kendoMultiColumnComboBox");
                                     var chapterComboBox = $("#ChapterId").data("kendoMultiColumnComboBox");
-                                    var marksNumericTextBox = $("#Marks").data("kendoNumericTextBox");
+                                    var marksComboBox = $("#Marks").data("kendoComboBox");
 
-                                    if (!questionTypeComboBox || !chapterComboBox || !marksNumericTextBox) {
+                                    if (!questionTypeComboBox || !chapterComboBox || !marksComboBox) {
                                         return;
                                     }
 
@@ -171,6 +181,9 @@
                                     }
 
                                     // Call controller to get Marks from Structure
+                                    marksComboBox.dataSource.data([]);
+                                    marksComboBox.value("");
+
                                     $.ajax({
                                         url: '@Url.Action("GetMarksFromStructure", "Question", new { area = "Question Bank" })',
                                         type: 'GET',
@@ -181,8 +194,11 @@
                                             paperCategoryId: paperCategoryId
                                         },
                                         success: function(response) {
-                                            if (response && response.marks !== undefined) {
-                                                marksNumericTextBox.value(response.marks);
+                                            if (response && response.length) {
+                                                marksComboBox.dataSource.data(response);
+                                                if (response.length === 1) {
+                                                    marksComboBox.value(response[0].Value);
+                                                }
                                             }
                                         },
                                         error: function() {
@@ -210,7 +226,7 @@
                                     columns.Add().Field(ModelConstants.Name).Width("600px");
                                 })
                                 .DataSource(dataSource => dataSource
-                                    .Read(read => read.Action("GetDifficultyLevels", "Corno"))
+                                    .Read(read => read.Action("GetDifficultyLevels", "Corno", new {area =""}))
                                 ))
                         </td>
                         <td></td>
@@ -228,7 +244,7 @@
                                     columns.Add().Field(ModelConstants.Name).Width("600px");
                                 })
                                 .DataSource(dataSource => dataSource
-                                    .Read(read => read.Action("GetMiscMasters", "Corno", new { miscType = "LearningPriority" }))
+                                    .Read(read => read.Action("GetMiscMasters", "Corno", new {area = "", miscType = "LearningPriority" }))
                                 ))
                         </td>
                     </tr>
@@ -243,11 +259,13 @@
                         <td></td>
                         <td class="auto-width">Marks <span class="required-star">*</span> :</td>
                         <td class="full-width">
-                            @(Html.Kendo().NumericTextBoxFor(m => m.Marks)
-                                .Decimals(0).Min(0).Format("n0")
-                                .Value(Model.Marks ?? 0)
-                                // Make the control readonly instead of disabled so the value is visible and posted
-                                .HtmlAttributes(new { @class = "text-right w-100", @readonly = "readonly" }))
+                            @(Html.Kendo().ComboBoxFor(m => m.Marks)
+                                .DataTextField("Text")
+                                .DataValueField("Value")
+                                .Filter("contains")
+                                .Placeholder("Select ...")
+                                .Value(Model.Marks.HasValue ? Model.Marks.Value.ToString() : string.Empty)
+                                .HtmlAttributes(new { @class = "w-100" }))
                         </td>
                     </tr>
                     <tr>
@@ -255,8 +273,9 @@
                             <div style="overflow-x: auto;">
                                 @(Html.Kendo().Grid<QuestionAppointmentTypeDetailDto>()
                                     .Name("gridQuestionTypes")
-                                    //.ApplyCommonSettings(height:200) // 👈 Apply shared settings
                                     .HtmlAttributes(new { style = "width: auto; background-color:#fffbe6;" })
+                                    .Height(480)
+                                    .Scrollable(scroll => scroll.Enabled(true).Virtual(false))
                                     .Events(events => events.ApplyCommonEvents())
                                     .Columns(columns =>
                                     {
@@ -267,6 +286,9 @@
                                         columns.Bound(m => m.QuestionTypeName)
                                             .HeaderHtmlAttributes(new { style = "text-align:center; font-weight:bold" })
                                             .Title("Question Type");
+                                        columns.Bound(m => m.ChapterName)
+                                            .HeaderHtmlAttributes(new { style = "text-align:center; font-weight:bold" })
+                                            .Title("Unit");
                                         columns.Bound(m => m.QuestionCount)
                                             .HeaderHtmlAttributes(new { style = "text-align:center; font-weight:bold" })
                                             .Title("Required Question Count")
@@ -279,13 +301,14 @@
                                     .DataSource(dataSource => dataSource
                                         //.ApplyCommonDataSourceSettings("GetQuestionTypeDtos", "Question", "Question Bank")
                                         .Ajax()
-                                        .PageSize(10)
+                                        .PageSize(200)
+                                        .ServerOperation(false)
                                         .Read(read => read.Action("GetQuestionTypeDtos", "Question", new
                                         {
                                             area = "Question Bank", subjectId = @Model.SubjectId, paperCategoryId = Model.PaperCategoryId
-                                        }).Data("sendData"))
+                                        }).Data("sendDataToQuestionTypes"))
                                         .Model(model => model.Id(ModelConstants.Id))
-                                        .Events(events => events.Error("onGridError"))
+                                        //.Events(events => events.Error("onGridError"))
                                         .Sort(s => s.Add(ModelConstants.Id).Descending())
                                     ))
                             </div>
@@ -334,7 +357,10 @@
                     @(Html.Kendo().Grid<QuestionListDto>()
                              .Name("gridQuestion")
                              .ToolBar(toolbar => toolbar.Search())
+                             .Height(400)
+                             .Scrollable(scroll => scroll.Virtual(true))
                              .Events(events => events.ApplyCommonEvents())
+                             .Filterable(filterable => filterable.Mode(GridFilterMode.Row))
                              .Search(s =>
                              {
                                  s.Field(f => f.Description);
@@ -346,6 +372,7 @@
                              })
                              .Columns(columns =>
                              {
+                                 columns.Bound(m => m.SerialNo).Title("Sr. No.").Align(TextAlign.Center);
                                  columns.Bound(m => m.Id);
                                  columns.Bound(m => m.Date)
                                      .Format("{0:dd/MM/yyyy}");
@@ -386,10 +413,11 @@
                              .DataSource(dataSource => dataSource
                                  //.ApplyCommonDataSourceSettings("GetQuestionDtos", "Question", "Question Bank")
                                  .Ajax()
-                                 .PageSize(10)
+                                 .PageSize(20)
+                                 .ServerOperation(true)
                                  .Read(read => read.Action("GetQuestionDtos", "Question", new { area = "Question Bank", subjectId = @Model.SubjectId }).Data("sendData"))
                                  .Model(model => model.Id(ModelConstants.Id))
-                                 .Events(events => events.Error("onGridError"))
+                                 //.Events(events => events.Error("onGridError"))
                                  .Sort(s => s.Add(ModelConstants.Id).Descending())
                              ))
                 </div>
@@ -411,9 +439,35 @@
 
     }
 
+    function sendDataToQuestionTypes() {
+        
+    }
+
     function sendData() {
-        @*console.log("Subject Id : " + '@Model.SubjectId');
-        subjectId = '@Model.SubjectId';*@
+        var chapterCombo = $("#ChapterId").data("kendoMultiColumnComboBox");
+        var subUnitCombo = $("#SubUnitId").data("kendoMultiColumnComboBox");
+        return {
+            chapterId: chapterCombo ? (chapterCombo.value() || null) : null,
+            subUnitId: subUnitCombo ? (subUnitCombo.value() || null) : null
+        };
+    }
+
+    function onChapterChange() {
+        var subUnitCombo = $("#SubUnitId").data("kendoMultiColumnComboBox");
+        if (subUnitCombo) {
+            subUnitCombo.value(null);
+        }
+        var grid = $("#gridQuestion").data("kendoGrid");
+        if (grid) {
+            grid.dataSource.read();
+        }
+    }
+
+    function onSubUnitChange() {
+        var grid = $("#gridQuestion").data("kendoGrid");
+        if (grid) {
+            grid.dataSource.read();
+        }
     }
 
     function onEditClick(e) {

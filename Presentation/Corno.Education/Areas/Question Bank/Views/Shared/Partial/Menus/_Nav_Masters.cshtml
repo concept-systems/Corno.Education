@@ -1,0 +1,16 @@
+<div class="qb-nav-group">
+    <button class="qb-nav-group-toggle" onclick="qbToggleNav(this)">
+        <i class="fa fa-credit-card"></i> Masters
+        <i class="fa fa-angle-down qb-arrow"></i>
+    </button>
+    <div class="qb-nav-sub">
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Instance" })"><i class="fa fa-building-o"></i> Instance</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Faculty" })"><i class="fa fa-graduation-cap"></i> Faculty</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "College" })"><i class="fa fa-university"></i> College</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Course" })"><i class="fa fa-book"></i> Course</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "CoursePart" })"><i class="fa fa-bookmark-o"></i> Course Part</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Branch" })"><i class="fa fa-code-fork"></i> Branch</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Subject" })"><i class="fa fa-book"></i> Subject</a>
+        <a href="@Url.Action("Index", new { area = "Masters", controller = "Staff" })"><i class="fa fa-users"></i> Staff</a>
+    </div>
+</div>

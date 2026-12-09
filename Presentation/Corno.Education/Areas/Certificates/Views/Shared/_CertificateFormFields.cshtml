@@ -1,0 +1,399 @@
+@using System.Collections.Generic
+@using System.Linq
+@using System.Web.Mvc
+@model Corno.Education.Areas.Certificates.Dtos.CertificateFormDto
+@using Corno.Education.Areas.Certificates.Config
+@using Corno.Education.Areas.Certificates.Dtos
+@using Corno.Education.Helpers
+@using Kendo.Mvc.UI
+@{
+    var type = (CertificateType)Model.CertificateTypeId;
+    var subjectRows = Model.SubjectRows ?? new List<CertificateSubjectRowDto>();
+    var semesterRows = Model.SemesterRows ?? new List<CertificateSemesterRowDto>();
+    var showDetailGrid = type == CertificateType.Backlog
+        || type == CertificateType.Conversion
+        || type == CertificateType.Malpractices;
+    const string gridName = "certificateDetailGrid";
+    var srDisplayTemplate = "#= SerialNo #";
+    var srHiddenTemplate = "#= SerialNo #";
+    var idxTemplate = "#= index(data, '" + gridName + "') #";
+    var gridTitle = type == CertificateType.Backlog
+        ? "Backlog Subjects"
+        : type == CertificateType.Conversion
+            ? "Semester Details"
+            : "Malpractice Subjects";
+    var decimalFormat = "{0:n2}";
+    var programmeLabel = type == CertificateType.Malpractices ? "Programme" : "Course";
+    var hasPhoto = !string.IsNullOrWhiteSpace(Model.Photo) && Model.Photo != "_";
+}
+
+<style>
+    .cert-form-tiles { display: flex; flex-direction: column; gap: 16px; }
+    .cert-form-tile .k-card-header h5 { margin: 0; font-size: 15px; font-weight: 600; }
+    .cert-form-tile .k-card-body { padding: 16px; }
+    .cert-info-table { width: 100%; margin-bottom: 0; }
+    .cert-info-table th { width: 15%; background: #f8f9fa; vertical-align: middle; }
+    .cert-info-table td { width: 35%; vertical-align: middle; }
+    .cert-student-wrap { display: flex; gap: 16px; align-items: flex-start; }
+    .cert-student-wrap .cert-info-table { flex: 1; }
+    .cert-photo-box {
+        width: 120px;
+        min-height: 140px;
+        border: 1px solid #d9e2ec;
+        border-radius: 6px;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .cert-photo-box img { max-width: 118px; max-height: 150px; display: block; }
+    .cert-photo-box .no-photo { color: #829ab1; font-size: 12px; text-align: center; padding: 8px; }
+    .cert-detail-grid .k-grid-header th,
+    .cert-detail-grid .k-grid-header th .k-link {
+        text-align: center !important;
+        justify-content: center !important;
+    }
+    .cert-detail-grid .col-subject-left { text-align: left !important; }
+    .cert-action-btn { margin-left: 8px; }
+</style>
+
+<div class="cert-form-tiles">
+    <div class="k-card k-card-vertical cert-form-tile">
+        <div class="k-card-header k-card-tertiary"><h5>PRN / Seat No Search</h5></div>
+        <div class="k-card-body">
+            <label for="PrnNo">PRN / Seat No</label>
+            @Html.TextBoxFor(m => m.PrnNo, new { @class = "k-textbox", id = "PrnNo", maxlength = 20, placeholder = "Enter PRN or Seat No", style = "width:220px; margin-left:8px;" })
+            <button type="button" id="btnSearchPrn" class="k-button k-button-md k-rounded-full k-button-outline k-button-outline-info cert-action-btn">
+                <i class="fa fa-search"></i> Search
+            </button>
+        </div>
+    </div>
+
+    <div id="studentInfoPanel" class="k-card k-card-vertical cert-form-tile" style="@(string.IsNullOrWhiteSpace(Model.StudentName) ? "display:none;" : "")">
+        <div class="k-card-header k-card-tertiary"><h5>Student Information</h5></div>
+        <div class="k-card-body">
+            <div class="cert-student-wrap">
+                <table class="table table-bordered cert-info-table">
+                    <tr>
+                        <th>Student Name</th>
+                        <td id="lblStudentName">@(Model.StudentName ?? "-")</td>
+                        <th>Gender</th>
+                        <td id="lblGender">@(Model.Gender ?? "-")</td>
+                    </tr>
+                    <tr>
+                        <th>Mobile</th>
+                        <td id="lblMobile">@(Model.StudentMobile ?? "-")</td>
+                        <th>Email</th>
+                        <td id="lblEmail">@(Model.StudentEmail ?? "-")</td>
+                    </tr>
+                    <tr>
+                        <th>College</th>
+                        <td id="lblCollege">@(Model.CollegeName ?? "-")</td>
+                        <th>@programmeLabel</th>
+                        <td id="lblCourse">@(Model.CourseName ?? "-")</td>
+                    </tr>
+                    <tr>
+                        <th>Semester</th>
+                        <td id="lblSemester">@(Model.CoursePartName ?? "-")</td>
+                        <th>Branch</th>
+                        <td id="lblBranch">@(Model.BranchName ?? "-")</td>
+                    </tr>
+                    @if (type != CertificateType.Malpractices)
+                    {
+                        <tr>
+                            <th>Fee Amount</th>
+                            <td id="lblFeeAmount"><strong>Rs. @(Model.FeeAmount.HasValue ? Model.FeeAmount.Value.ToString("F0") : "-")</strong></td>
+                            <th>Payment Status</th>
+                            <td id="lblPaymentStatus">@(Model.PaymentStatus ?? "Pending")</td>
+                        </tr>
+                    }
+                </table>
+                <div class="cert-photo-box" id="studentPhotoBox">
+                    @if (hasPhoto)
+                    {
+                        <img id="imgStudentPhoto" src="@Model.Photo" alt="Student Photo" />
+                    }
+                    else
+                    {
+                        <div class="no-photo" id="lblNoPhoto">No Photo</div>
+                        <img id="imgStudentPhoto" src="" alt="Student Photo" style="display:none;" />
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (type == CertificateType.Verification || type == CertificateType.Provisional || type == CertificateType.Language)
+    {
+        <div class="k-card k-card-vertical cert-form-tile">
+            <div class="k-card-header k-card-tertiary"><h5>Certificate Details</h5></div>
+            <div class="k-card-body">
+                <table class="table table-bordered cert-info-table">
+                    <tr>
+                        <th>@Html.LabelFor(m => m.OutwardNo)</th>
+                        <td>@Html.TextBoxFor(m => m.OutwardNo, new { @class = "form-control" })</td>
+                        <th>@Html.LabelFor(m => m.ReceiverName)</th>
+                        <td>@Html.TextBoxFor(m => m.ReceiverName, new { @class = "form-control" })</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.LabelFor(m => m.Designation)</th>
+                        <td>@Html.TextBoxFor(m => m.Designation, new { @class = "form-control" })</td>
+                        <th>@Html.LabelFor(m => m.CompanyName)</th>
+                        <td>@Html.TextBoxFor(m => m.CompanyName, new { @class = "form-control" })</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.LabelFor(m => m.Address1)</th>
+                        <td>@Html.TextBoxFor(m => m.Address1, new { @class = "form-control" })</td>
+                        <th>@Html.LabelFor(m => m.City)</th>
+                        <td>@Html.TextBoxFor(m => m.City, new { @class = "form-control" })</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.LabelFor(m => m.PinCode)</th>
+                        <td>@Html.TextBoxFor(m => m.PinCode, new { @class = "form-control" })</td>
+                        @if (type == CertificateType.Provisional)
+                        {
+                            <th>@Html.LabelFor(m => m.AwardOfDegree)</th>
+                            <td>@Html.TextBoxFor(m => m.AwardOfDegree, new { @class = "form-control" })</td>
+                        }
+                        else if (type == CertificateType.Verification)
+                        {
+                            <th>@Html.LabelFor(m => m.LetterReferenceNo)</th>
+                            <td>@Html.TextBoxFor(m => m.LetterReferenceNo, new { @class = "form-control" })</td>
+                        }
+                        else
+                        {
+                            <th></th>
+                            <td></td>
+                        }
+                    </tr>
+                    @if (type == CertificateType.Verification)
+                    {
+                        <tr>
+                            <th>@Html.LabelFor(m => m.CheckedAndVerifiedBy)</th>
+                            <td colspan="3">@Html.TextBoxFor(m => m.CheckedAndVerifiedBy, new { @class = "form-control" })</td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (type == CertificateType.Conversion)
+    {
+        <div class="k-card k-card-vertical cert-form-tile">
+            <div class="k-card-header k-card-tertiary"><h5>CGPA / Conversion</h5></div>
+            <div class="k-card-body">
+                <table class="table table-bordered cert-info-table">
+                    <tr>
+                        <th>CGPA</th>
+                        <td id="lblCgpa">@(Model.Cgpa.HasValue ? Model.Cgpa.Value.ToString("0.00") : "-")</td>
+                        <th>Proportional Percentage</th>
+                        <td id="lblProportionalPercentage">@(Model.ProportionalPercentage.HasValue ? Model.ProportionalPercentage.Value.ToString("0.00") : "-")</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (type == CertificateType.Malpractices)
+    {
+        <div class="k-card k-card-vertical cert-form-tile">
+            <div class="k-card-header k-card-tertiary"><h5>Malpractice Details</h5></div>
+            <div class="k-card-body">
+                <table class="table table-bordered cert-info-table">
+                    <tr>
+                        <th>@Html.LabelFor(m => m.MeetingDate)</th>
+                        <td>@Html.TextBoxFor(m => m.MeetingDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })</td>
+                        <th>@Html.LabelFor(m => m.MeetingType)</th>
+                        <td>
+                            @Html.DropDownListFor(m => m.MeetingType, new SelectList(new[] { "Online", "Offline" }, Model.MeetingType), "Select...", new { @class = "form-control" })
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>@Html.LabelFor(m => m.Punishment)</th>
+                        <td>@Html.TextBoxFor(m => m.Punishment, new { @class = "form-control" })</td>
+                        <th>@Html.LabelFor(m => m.CheckedAndVerifiedBy)</th>
+                        <td>@Html.TextBoxFor(m => m.CheckedAndVerifiedBy, new { @class = "form-control" })</td>
+                    </tr>
+                    <tr>
+                        <th>Fee Amount</th>
+                        <td id="lblFeeAmount"><strong>Rs. @(Model.FeeAmount.HasValue ? Model.FeeAmount.Value.ToString("F0") : "-")</strong></td>
+                        <th>Payment Status</th>
+                        <td id="lblPaymentStatus">@(Model.PaymentStatus ?? "Pending")</td>
+                    </tr>
+                    <tr>
+                        <th>@Html.LabelFor(m => m.TransactionId)</th>
+                        <td id="lblTransactionId">@(string.IsNullOrWhiteSpace(Model.TransactionId) ? "-" : Model.TransactionId)</td>
+                        <th>@Html.LabelFor(m => m.TransactionDate)</th>
+                        <td id="lblTransactionDate">@(Model.TransactionDate.HasValue ? Model.TransactionDate.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (showDetailGrid)
+    {
+        <div id="detailGridPanel" class="k-card k-card-vertical cert-form-tile cert-detail-grid" style="@((subjectRows.Any() || semesterRows.Any()) ? "" : "display:none;")">
+            <div class="k-card-header k-card-tertiary">
+                <h5>@gridTitle</h5>
+            </div>
+            <div class="k-card-body">
+                @if (type == CertificateType.Conversion)
+                {
+                    @(Html.Kendo().Grid(semesterRows)
+                        .Name(gridName)
+                        .Columns(columns =>
+                        {
+                            columns.Bound(c => c.SerialNo)
+                                .Title("Sr. No.")
+                                .Width(70)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate(srDisplayTemplate +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].SerialNo' value='" + srHiddenTemplate + "' />" +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].CoursePartId' value='#= CoursePartId == null ? \"\" : CoursePartId #' />" +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].IsSelected' value='true' />");
+                            columns.Bound(c => c.CoursePartName).Title("Semester")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("#= CoursePartName == null ? \"\" : CoursePartName #" +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].CoursePartName' value='#= CoursePartName == null ? \"\" : CoursePartName #' />");
+                            columns.Bound(c => c.Sgpa).Title("SGPA")
+                                .Format(decimalFormat)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= Sgpa == null ? \"\" : Sgpa #" +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].Sgpa' value='#= Sgpa == null ? \"\" : Sgpa #' />");
+                            columns.Bound(c => c.ProportionalPercent).Title("Proportional Percentage")
+                                .Format(decimalFormat)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= ProportionalPercent == null ? \"\" : ProportionalPercent #" +
+                                    "<input type='hidden' name='SemesterRows[" + idxTemplate + "].ProportionalPercent' value='#= ProportionalPercent == null ? \"\" : ProportionalPercent #' />");
+                        })
+                        .Scrollable()
+                        .Events(e => e.DataBound("onCertificateGridDataBound"))
+                        .HtmlAttributes(new { style = "width:100%;" })
+                        .DataSource(dataSource => dataSource
+                            .Ajax()
+                            .ServerOperation(false)
+                            .Model(model => model.Field(m => m.SerialNo))))
+                }
+                else if (type == CertificateType.Backlog)
+                {
+                    @(Html.Kendo().Grid(subjectRows)
+                        .Name(gridName)
+                        .Columns(columns =>
+                        {
+                            columns.Bound(c => c.SerialNo)
+                                .Title("Sr. No.")
+                                .Width(70)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate(srDisplayTemplate +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SerialNo' value='" + srHiddenTemplate + "' />" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].CoursePartId' value='#= CoursePartId == null ? \"\" : CoursePartId #' />" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectId' value='#= SubjectId == null ? \"\" : SubjectId #' />" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].IsSelected' value='true' />");
+                            columns.Bound(c => c.CoursePartName).Title("Course Part")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("#= CoursePartName == null ? \"\" : CoursePartName #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].CoursePartName' value='#= CoursePartName == null ? \"\" : CoursePartName #' />");
+                            columns.Bound(c => c.SubjectCode).Title("Subject Code")
+                                .Width(120)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= SubjectCode == null ? \"\" : SubjectCode #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectCode' value='#= SubjectCode == null ? \"\" : SubjectCode #' />");
+                            columns.Bound(c => c.SubjectName).Title("Subject Name")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("#= SubjectName == null ? \"\" : SubjectName #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectName' value='#= SubjectName == null ? \"\" : SubjectName #' />");
+                            columns.Bound(c => c.SessionName).Title("Session")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= SessionName == null ? \"\" : SessionName #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SessionName' value='#= SessionName == null ? \"\" : SessionName #' />");
+                            columns.Bound(c => c.MarksObtained).Title("Marks")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= MarksObtained == null ? \"\" : MarksObtained #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].MarksObtained' value='#= MarksObtained == null ? \"\" : MarksObtained #' />");
+                            columns.Bound(c => c.Remark).Title("Result")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= Remark == null ? \"\" : Remark #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].Remark' value='#= Remark == null ? \"\" : Remark #' />");
+                        })
+                        .Scrollable()
+                        .Events(e => e.DataBound("onCertificateGridDataBound"))
+                        .HtmlAttributes(new { style = "width:100%;" })
+                        .DataSource(dataSource => dataSource
+                            .Ajax()
+                            .ServerOperation(false)
+                            .Model(model => model.Field(m => m.SerialNo))))
+                }
+                else
+                {
+                    @(Html.Kendo().Grid(subjectRows)
+                        .Name(gridName)
+                        .Columns(columns =>
+                        {
+                            columns.Bound(c => c.SerialNo)
+                                .Title("Sr. No.")
+                                .Width(70)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate(srDisplayTemplate +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SerialNo' value='" + srHiddenTemplate + "' />" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].CoursePartId' value='#= CoursePartId == null ? \"\" : CoursePartId #' />" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectId' value='#= SubjectId == null ? \"\" : SubjectId #' />");
+                            columns.Bound(c => c.CoursePartName).Title("Course Part")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("#= CoursePartName == null ? \"\" : CoursePartName #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].CoursePartName' value='#= CoursePartName == null ? \"\" : CoursePartName #' />");
+                            columns.Bound(c => c.SubjectCode).Title("Subject Code")
+                                .Width(120)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("#= SubjectCode == null ? \"\" : SubjectCode #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectCode' value='#= SubjectCode == null ? \"\" : SubjectCode #' />");
+                            columns.Bound(c => c.SubjectName).Title("Subject Name")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("#= SubjectName == null ? \"\" : SubjectName #" +
+                                    "<input type='hidden' name='SubjectRows[" + idxTemplate + "].SubjectName' value='#= SubjectName == null ? \"\" : SubjectName #' />");
+                            columns.Bound(c => c.IsSelected).Title("Copy Attempted").Width(130)
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-center" })
+                                .ClientTemplate("<input type='checkbox' name='SubjectRows[" + idxTemplate + "].IsSelected' value='true' #= IsSelected ? checked='checked' : '' # />");
+                            columns.Bound(c => c.Description).Title("Description")
+                                .HeaderHtmlAttributes(new { @class = "k-text-center" })
+                                .HtmlAttributes(new { @class = "k-text-left col-subject-left" })
+                                .ClientTemplate("<input type='text' class='k-textbox' style='width:100%;' name='SubjectRows[" + idxTemplate + "].Description' value='#= Description == null ? \"\" : Description #' />");
+                        })
+                        .Scrollable()
+                        .Events(e => e.DataBound("onCertificateGridDataBound"))
+                        .HtmlAttributes(new { style = "width:100%;" })
+                        .DataSource(dataSource => dataSource
+                            .Ajax()
+                            .ServerOperation(false)
+                            .Model(model => model.Field(m => m.SerialNo))))
+                }
+            </div>
+        </div>
+    }
+
+    <div class="k-card k-card-vertical cert-form-tile">
+        <div class="k-card-header k-card-tertiary"><h5>Remark</h5></div>
+        <div class="k-card-body">
+            @Html.TextAreaFor(m => m.Remark, type == CertificateType.FirstAttempt ? 3 : 2, 80, new { @class = "form-control", id = "Remark" })
+        </div>
+    </div>
+</div>

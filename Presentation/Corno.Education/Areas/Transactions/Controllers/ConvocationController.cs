@@ -378,7 +378,7 @@ public class ConvocationController : UniversityController
     [Authorize]
     public virtual ActionResult Create()
     {
-        return View(new ConvocationViewModel());
+        return View(new ConvocationViewModel { InPerson = true });
     }
 
     // POST: /Convocation/Create

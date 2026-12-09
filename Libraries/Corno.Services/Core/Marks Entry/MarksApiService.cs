@@ -291,28 +291,6 @@ public class MarksApiService : BaseService, IMarksApiService
 
     #region -- Public Methods --
 
-
-    /*public void GetFormSeatNos(MarksEntry model)
-    {
-        // Validate Fields
-        //ValidateFields(model);
-
-        var marksEntryDetails = GetDetails(model);
-
-        var marksTemps = _coreService.Tbl_MARKS_TMP_Repository.Get(t => t.Num_FK_INST_NO == model.InstanceId &&
-                                                                        t.Num_FK_COL_CD == (model.CollegeId ?? 0) && t.Chr_FK_COPRT_NO ==
-                                                                        model.CoursePartId.ToString() && t.Chr_FK_SUB_CD == model.SubjectId.ToString() &&
-                                                                        t.Chr_FK_CAT_CD == (model.CategoryId ?? 0).ToString() && t.Chr_FK_PAP_CD == (model.PaperId ?? 0).ToString())
-            .Select(m => m.Chr_CODE_SEAT_NO).ToList();
-
-        marksEntryDetails = marksEntryDetails.Where(m => !marksTemps.Contains(m.SeatNo ?? 0)).ToList();
-
-        if (marksEntryDetails.Count <= 0)
-            throw new Exception("No students found for marks entry.");
-
-        model.MarksEntryDetails.AddRange(marksEntryDetails);
-    }*/
-
     public MarksApiDto ImportFromMarksApi(MarksApiViewModel marksApiViewModel)
     {
         var result = new MarksApiDto();
@@ -356,6 +334,12 @@ public class MarksApiService : BaseService, IMarksApiService
             {
                 try
                 {
+                    if (apiItem == null)
+                    {
+                        LogHandler.LogInfo("Marks API: Skipping null record from API response.");
+                        continue;
+                    }
+
                     // Validate data
                     if (!apiItem.SeatNo.HasValue || apiItem.SeatNo.Value <= 0)
                     {
@@ -363,7 +347,7 @@ public class MarksApiService : BaseService, IMarksApiService
                         continue;
                     }
 
-                    if (string.IsNullOrEmpty(apiItem.Marks.ToString()))
+                    if (string.IsNullOrWhiteSpace(apiItem.Marks))
                     {
                         LogHandler.LogInfo($"Marks API: Skipping record with empty marks for SeatNo: {apiItem.SeatNo}");
                         continue;
@@ -373,7 +357,7 @@ public class MarksApiService : BaseService, IMarksApiService
                     var collegeId = apiItem.CollegeId.ToInt();
                     var coursePartId = apiItem.CoursePartId.ToInt();
                     var subjectCode = apiItem.SubjectCode;
-                    var categoryId = marksApiViewModel.CategoryId.ToString();
+                    var categoryId = marksApiViewModel.CategoryId?.ToString();
                     var existingRecord = _coreService.Tbl_MARKS_TMP_Repository.Get(t =>
                         t.Num_FK_INST_NO == instanceId &&
                         t.Num_FK_COL_CD == collegeId &&
@@ -384,10 +368,11 @@ public class MarksApiService : BaseService, IMarksApiService
                         .FirstOrDefault();
 
                     var status = "P";
-                    var marks = apiItem.Marks.Split('.').FirstOrDefault();
+                    var marks = apiItem.Marks.Split('.').FirstOrDefault() ?? string.Empty;
                     //LogHandler.LogInfo($"Marks, Orig : {apiItem.Marks}, Converted : {marks}");
-                    var marksStr = marks.ToString();
-                    if (marksStr == "999" || marksStr == "ABS" || marksStr.ToUpper() == "ABSENT")
+                    var marksStr = marks.Trim();
+                    if (marksStr == "999" || marksStr.Equals("ABS", StringComparison.OrdinalIgnoreCase) ||
+                        marksStr.Equals("ABSENT", StringComparison.OrdinalIgnoreCase))
                     {
                         status = "A";
                         marks = "0";
@@ -431,7 +416,7 @@ public class MarksApiService : BaseService, IMarksApiService
                             Chr_STATUS_FLG = status,
                             Num_ENTRY_NO = 1,
                             Num_EVAL_NO = 1,
-                            Var_BUNDLE_NO = marksApiViewModel.SubjectId.ToString(),
+                            Var_BUNDLE_NO = marksApiViewModel.SubjectId?.ToString(),
                             Var_CHKLIST_FLG = "A",
                             Num_Application_No = 1,
                             Var_USR_NM = "API",
@@ -453,7 +438,7 @@ public class MarksApiService : BaseService, IMarksApiService
                 }
                 catch (Exception ex)
                 {
-                    LogHandler.LogError(new Exception($"Error processing record with SeatNo: {apiItem.SeatNo}", ex));
+                    LogHandler.LogError(new Exception($"Error processing record with SeatNo: {apiItem?.SeatNo}", ex));
                 }
             }
 

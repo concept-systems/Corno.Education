@@ -1,8 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
+using Corno.Data.Corno.Paper_Setting.Dtos;
 using Corno.Data.Corno.Paper_Setting.Models;
 using Corno.Data.Corno.Question_Bank;
 using Corno.Data.Helpers;
+using Corno.Logger;
 using Corno.Services.Corno.Masters.Interfaces;
 using Corno.Services.Corno.Paper_Setting.Interfaces;
 
@@ -62,6 +66,15 @@ public class ScheduleService : MainService<Schedule>, IScheduleService
 
         if (schedule.ScheduleDetails.Count <= 0)
             throw new Exception("No rows in schedule.");
+
+        var isQuestionBankCategory = schedule.CategoryId is 58 or 59;
+        if (isQuestionBankCategory)
+        {
+            if (schedule.ScheduleDetails.All(d => null == d.ToDate || null == d.Time))
+                throw new Exception("All rows are blank.");
+            return;
+        }
+
         if (schedule.ScheduleDetails.All(d => null == d.FromDate || null == d.Time))
             throw new Exception("All rows are blank.");
     }
@@ -122,9 +135,13 @@ public class ScheduleService : MainService<Schedule>, IScheduleService
 
     public void Save(Schedule schedule)
     {
+        var isQuestionBankCategory = schedule.CategoryId is 58 or 59;
+
         // Generate outward No. :
         var modifiedScheduleDetails = schedule.ScheduleDetails.Where(d =>
-            d.FromDate != null && (d.OutwardNo ?? 0) <= 0).ToList();
+            isQuestionBankCategory
+                ? d.ToDate != null && (d.OutwardNo ?? 0) <= 0
+                : d.FromDate != null && (d.OutwardNo ?? 0) <= 0).ToList();
         if (modifiedScheduleDetails.Count > 0)
         {
             var maxOutwardNo = Get(p => p.InstanceId == schedule.InstanceId, p => p)
@@ -156,6 +173,166 @@ public class ScheduleService : MainService<Schedule>, IScheduleService
         });
 
         UpdateAndSave(existing);
+    }
+
+    public void TransferFromInstance(int sourceInstanceId, int targetInstanceId, string userId, InstanceTransferProgress progress)
+    {
+        const int pageSize = 200;
+        const int saveBatchSize = 50;
+        const int commandTimeoutSeconds = 300;
+
+        try
+        {
+            SetCommandTimeout(commandTimeoutSeconds);
+
+            progress.Total = GetQuery().Count(s => s.InstanceId == sourceInstanceId);
+            if (progress.Total == 0)
+            {
+                progress.IsCompleted = true;
+                return;
+            }
+
+            var existingKeys = new HashSet<string>(
+                GetQuery()
+                    .Where(s => s.InstanceId == targetInstanceId)
+                    .Select(s => new { s.CollegeId, s.CourseId, s.CoursePartId, s.CategoryId })
+                    .ToList()
+                    .Select(k => BuildScheduleDedupKey(k.CollegeId, k.CourseId, k.CoursePartId, k.CategoryId)));
+
+            var pendingBatch = new List<Schedule>();
+            var now = DateTime.Now;
+
+            for (var skip = 0; ; skip += pageSize)
+            {
+                if (progress.IsCancelled)
+                {
+                    FlushScheduleBatch(pendingBatch);
+                    progress.IsCompleted = true;
+                    progress.ErrorMessage = "Transfer was cancelled by user.";
+                    return;
+                }
+
+                var batch = GetQuery()
+                    .Where(s => s.InstanceId == sourceInstanceId)
+                    .Include(nameof(Schedule.ScheduleDetails))
+                    .OrderBy(s => s.Id)
+                    .Skip(skip)
+                    .Take(pageSize)
+                    .ToList();
+
+                if (batch.Count == 0)
+                    break;
+
+                foreach (var sourceSchedule in batch)
+                {
+                    if (progress.IsCancelled)
+                    {
+                        FlushScheduleBatch(pendingBatch);
+                        progress.IsCompleted = true;
+                        progress.ErrorMessage = "Transfer was cancelled by user.";
+                        return;
+                    }
+
+                    progress.Processed++;
+                    progress.CurrentItem = $"Schedule {sourceSchedule.Code ?? ""}";
+
+                    var dedupKey = BuildScheduleDedupKey(
+                        sourceSchedule.CollegeId,
+                        sourceSchedule.CourseId,
+                        sourceSchedule.CoursePartId,
+                        sourceSchedule.CategoryId);
+
+                    if (existingKeys.Contains(dedupKey))
+                    {
+                        progress.Skipped++;
+                        continue;
+                    }
+
+                    pendingBatch.Add(MapTransferredSchedule(sourceSchedule, targetInstanceId, userId, now));
+                    existingKeys.Add(dedupKey);
+                    progress.Transferred++;
+
+                    if (pendingBatch.Count >= saveBatchSize)
+                        FlushScheduleBatch(pendingBatch);
+                }
+            }
+
+            FlushScheduleBatch(pendingBatch);
+            progress.IsCompleted = true;
+        }
+        catch (Exception ex)
+        {
+            LogHandler.LogError(ex);
+            progress.HasError = true;
+            progress.ErrorMessage = ex.Message;
+            progress.IsCompleted = true;
+            throw;
+        }
+    }
+
+    private void FlushScheduleBatch(List<Schedule> pendingBatch)
+    {
+        if (pendingBatch.Count == 0)
+            return;
+
+        AddRange(pendingBatch);
+        PersistChanges();
+        pendingBatch.Clear();
+    }
+
+    private static string BuildScheduleDedupKey(int? collegeId, int? courseId, int? coursePartId, int? categoryId)
+    {
+        return $"{collegeId ?? 0}|{courseId ?? 0}|{coursePartId ?? 0}|{categoryId ?? 0}";
+    }
+
+    private static Schedule MapTransferredSchedule(Schedule source, int targetInstanceId, string userId, DateTime now)
+    {
+        var newSchedule = new Schedule
+        {
+            InstanceId = targetInstanceId,
+            FacultyId = source.FacultyId,
+            CollegeId = source.CollegeId,
+            CourseId = source.CourseId,
+            CoursePartId = source.CoursePartId,
+            CategoryId = source.CategoryId,
+            Status = source.Status,
+            Code = source.Code,
+            SerialNo = source.SerialNo,
+            CreatedBy = userId,
+            CreatedDate = now,
+            ModifiedBy = userId,
+            ModifiedDate = now,
+            ScheduleDetails = new List<ScheduleDetail>()
+        };
+
+        if (source.ScheduleDetails == null || !source.ScheduleDetails.Any())
+            return newSchedule;
+
+        foreach (var sourceDetail in source.ScheduleDetails)
+        {
+            newSchedule.ScheduleDetails.Add(new ScheduleDetail
+            {
+                SubjectId = sourceDetail.SubjectId,
+                FromDate = null,
+                ToDate = null,
+                EndDate = null,
+                Time = null,
+                AvailableSets = sourceDetail.AvailableSets,
+                SetsToBeDrawn = sourceDetail.SetsToBeDrawn,
+                UsedSets = sourceDetail.UsedSets,
+                Balance = sourceDetail.Balance,
+                OutwardNo = null,
+                Status = sourceDetail.Status,
+                Code = sourceDetail.Code,
+                SerialNo = sourceDetail.SerialNo,
+                CreatedBy = userId,
+                CreatedDate = now,
+                ModifiedBy = userId,
+                ModifiedDate = now
+            });
+        }
+
+        return newSchedule;
     }
     #endregion
 }

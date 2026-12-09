@@ -117,30 +117,30 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <metadata name="sdsCourse.ParameterValues" xml:space="preserve">
+  <data name="sdsCourse.ParameterValues" xml:space="preserve">
     <value>{"@NUM_FK_COLLEGE_CD":"1"}</value>
-  </metadata>
+  </data>
   <data name="sdsCourse.SelectCommand" xml:space="preserve">
     <value>Select Num_PK_CO_CD as ID, Var_CO_NM as Name,Tbl_COLLEGE_COURSE_MSTR.NUM_FK_COLLEGE_CD as CollegeID 
 From Tbl_COLLEGE_COURSE_MSTR
 	Inner Join Tbl_COURSE_MSTR On Tbl_COLLEGE_COURSE_MSTR.NUM_FK_CO_CD = Tbl_COURSE_MSTR.Num_PK_CO_CD and Tbl_COURSE_MSTR.Chr_Registration_Active != 'N'
 Where Tbl_COLLEGE_COURSE_MSTR.NUM_FK_COLLEGE_CD IN (@NUM_FK_COLLEGE_CD) AND Tbl_COURSE_MSTR.Chr_Close_Flg != 'Y'</value>
   </data>
-  <metadata name="sdsCoursePart.ParameterValues" xml:space="preserve">
+  <data name="sdsCoursePart.ParameterValues" xml:space="preserve">
     <value>{"@CourseID":"1015"}</value>
-  </metadata>
-  <metadata name="sdsBranch.ParameterValues" xml:space="preserve">
+  </data>
+  <data name="sdsBranch.ParameterValues" xml:space="preserve">
     <value>{"@NUM_PK_CO_CD":"103"}</value>
-  </metadata>
+  </data>
   <data name="sdsBranch.SelectCommand" xml:space="preserve">
     <value>SELECT        Tbl_BRANCH_MSTR.Num_PK_BR_CD AS ID, Tbl_BRANCH_MSTR.Var_BR_NM AS Name, Tbl_COURSE_MSTR.Num_PK_CO_CD AS CourseID
 FROM            Tbl_COURSE_MSTR INNER JOIN
                          Tbl_BRANCH_MSTR ON Tbl_COURSE_MSTR.Num_PK_CO_CD = Tbl_BRANCH_MSTR.Num_FK_CO_CD
 WHERE   Tbl_BRANCH_MSTR.Chr_DELETE_FLG != 'Y' and (Tbl_COURSE_MSTR.Num_PK_CO_CD IN (@NUM_PK_CO_CD))</value>
   </data>
-  <metadata name="sdsMain.ParameterValues" xml:space="preserve">
+  <data name="sdsMain.ParameterValues" xml:space="preserve">
     <value>{"@InstanceID":"39","@CollegeID":"14","@CourseID":"1173","@CoursePartID":"1432","@BranchID":"472"}</value>
-  </metadata>
+  </data>
   <data name="sdsMain.SelectCommand" xml:space="preserve">
     <value>SELECT Chr_REG_PRN_NO AS PRNNO, Chr_PK_FORM_NO AS FormNo, Chr_REG_COPRT_NO AS CoursePartID, Chr_REG_COLLEGE_CD AS CollegeID, dbo.GetCourseIDFromCoursePart(Chr_REG_COPRT_NO) AS CourseID, dbo.GetCourseNameFromCoursePart(Chr_REG_COPRT_NO) 
              AS CourseName, dbo.GetCollegeName(Chr_REG_COLLEGE_CD) AS CollegeName, dbo.GetCoursePartName(Chr_REG_COPRT_NO) AS CoursePartName, dbo.GetBranchName(Chr_REG_BR_CD) AS BranchName, Chr_REG_BR_CD AS BranchID, Var_REG_RELIGION AS RELIGION, 
@@ -150,7 +150,8 @@ WHERE   Tbl_BRANCH_MSTR.Chr_DELETE_FLG != 'Y' and (Tbl_COURSE_MSTR.Num_PK_CO_CD 
 FROM   Tbl_REG_TEMP
 WHERE (Num_FK_INST_NO = @InstanceID) AND (Chr_REG_COLLEGE_CD IN (@CollegeID)) AND (dbo.GetCourseIDFromCoursePart(Chr_REG_COPRT_NO) IN (@CourseID)) AND (Chr_REG_COPRT_NO IN (@CoursePartID)) AND (Chr_REG_BR_CD IN (@BranchID))</value>
   </data>
-  <metadata name="$this.ShowSnapGrid" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
+  <assembly alias="mscorlib" name="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
+  <data name="$this.ShowSnapGrid" type="System.Boolean, mscorlib">
     <value>True</value>
-  </metadata>
+  </data>
 </root>

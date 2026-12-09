@@ -115,5 +115,15 @@ where TEntity : class
         //_unitOfWork.Save();
     }
 
+    public void SetCommandTimeout(int seconds)
+    {
+        _entityRepository.SetCommandTimeout(seconds);
+    }
+
+    protected void PersistChanges()
+    {
+        _entityRepository.Save();
+    }
+
     #endregion
 }

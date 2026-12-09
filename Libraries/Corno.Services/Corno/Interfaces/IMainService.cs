@@ -34,4 +34,6 @@ where TEntity : class
     void UpdateRangeAndSave(IEnumerable<TEntity> entities);
 
     void Delete(TEntity entityToUpdate);
+
+    void SetCommandTimeout(int seconds);
 }

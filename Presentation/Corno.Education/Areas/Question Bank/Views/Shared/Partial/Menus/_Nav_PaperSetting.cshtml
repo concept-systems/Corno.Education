@@ -1,0 +1,12 @@
+<div class="qb-nav-group">
+    <button class="qb-nav-group-toggle" onclick="qbToggleNav(this)">
+        <i class="fa fa-tasks"></i> Paper Setting
+        <i class="fa fa-angle-down qb-arrow"></i>
+    </button>
+    <div class="qb-nav-sub">
+        <a href="@Url.Action("Create", new { area = "Paper Setting", controller = "Schedule" })"><i class="fa fa-calendar"></i> Schedule</a>
+        <a href="@Url.Action("Create", new { area = "Paper Setting", controller = "Remuneration" })"><i class="fa fa-money"></i> Remuneration</a>
+        <a href="@Url.Action("Create", new { area = "Paper Setting", controller = "Appointment" })"><i class="fa fa-clock-o"></i> Appointment</a>
+        <a href="@Url.Action("Create", new { area = "Paper Setting", controller = "Bill" })"><i class="fa fa-file-text-o"></i> Bill</a>
+    </div>
+</div>
